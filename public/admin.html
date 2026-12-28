@@ -25,7 +25,23 @@
       </div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
         <a href="index.html" class="btn btn-accent">← Xem Trang chủ</a>
+        <button type="button" id="openChangePwBtn" class="btn btn-primary" style="background:#0284c7;">🔑 Đổi mật khẩu</button>
         <button id="logoutBtn" class="btn btn-primary" style="background:#dc2626;">Đăng xuất</button>
+      </div>
+      <div id="changePwModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.6);z-index:300;align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#fff;color:#0f172a;padding:22px;border-radius:12px;max-width:400px;width:100%;text-align:left;box-shadow:0 10px 25px rgba(0,0,0,0.25);">
+          <h3 style="margin:0 0 12px;color:var(--primary-dark);">🔑 Đổi mật khẩu tài khoản</h3>
+          <form id="changePwForm">
+            <div class="form-group"><label>Mật khẩu hiện tại</label><input type="password" id="cpOld" class="form-input" required></div>
+            <div class="form-group"><label>Mật khẩu mới (tối thiểu 6 ký tự)</label><input type="password" id="cpNew" class="form-input" minlength="6" required></div>
+            <div class="form-group"><label>Nhập lại mật khẩu mới</label><input type="password" id="cpConfirm" class="form-input" minlength="6" required></div>
+            <div id="cpMsg" style="font-size:0.86rem;margin-bottom:10px;"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button type="button" onclick="document.getElementById('changePwModal').style.display='none'" class="btn" style="background:#e2e8f0;color:#0f172a;">Đóng</button>
+              <button type="submit" class="btn btn-primary">Lưu mật khẩu mới</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </section>
@@ -276,7 +292,10 @@
         <form id="settingsForm">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <span style="font-size:0.88rem;color:var(--text-muted);">Bấm vào từng mục bên dưới để mở/đóng cho gọn gàng, chỉnh xong bấm Lưu.</span>
-            <button type="submit" class="btn btn-primary">💾 Lưu thay đổi giao diện &amp; Banner</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" onclick="resetAllThemeDefaults()" class="btn" style="background:#dc2626;color:#fff;">↩️ Trả giao diện về mặc định ban đầu</button>
+              <button type="submit" class="btn btn-primary">💾 Lưu thay đổi giao diện &amp; Banner</button>
+            </div>
           </div>
 
           <details open style="border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:12px;background:#fff;">
@@ -812,7 +831,7 @@
       <div class="cms-panel card" id="tab-users">
         <h3>👥 Tạo &amp; Phân quyền Giáo viên</h3>
         <form id="uForm" style="margin-bottom:18px;">
-          <div class="grid-3">
+          <div class="grid-2">
             <div class="form-group"><label>Tên đăng nhập</label><input type="text" id="uName" class="form-input" required></div>
             <div class="form-group"><label>Họ và tên</label><input type="text" id="uFull" class="form-input" required></div>
             <div class="form-group">
@@ -821,6 +840,13 @@
                 <input type="password" id="uPass" class="form-input" style="padding-right:38px;" required>
                 <button type="button" onclick="const i=document.getElementById('uPass');const s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁️';" aria-label="Hiện hoặc ẩn mật khẩu" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;">👁️</button>
               </div>
+            </div>
+            <div class="form-group">
+              <label>Vai trò tài khoản</label>
+              <select id="uRole" class="form-select" style="width:100%;">
+                <option value="teacher">Giáo viên (Phân quyền từng mục)</option>
+                <option value="admin">Quản trị viên / Kỹ thuật (Toàn quyền)</option>
+              </select>
             </div>
           </div>
           <div class="form-group">
@@ -1458,6 +1484,50 @@
       document.getElementById('sWelcomeColor').value = welcomeC;
       document.getElementById('sBgBody').value = bgBody;
       document.getElementById('sBgCard').value = bgCard;
+      document.getElementById('sHoverBg').value = '#fef3c7';
+      document.getElementById('sHoverColor').value = '#92400e';
+      document.getElementById('sHoverPanelBorder').value = 'glow';
+    }
+
+    async function resetAllThemeDefaults() {
+      if (!confirm('Trả toàn bộ màu sắc, hiệu ứng 3D, cỡ chữ, màu rê chuột và bố cục Banner về mặc định Xanh lá ban đầu? (Tên trường, địa chỉ, bài viết vẫn giữ nguyên)')) return;
+      const cur = await (await fetch('/api/settings')).json();
+      const resetPayload = {
+        fontFamily: "'Be Vietnam Pro', sans-serif",
+        primaryColor: '#5b9e22',
+        schoolNameColor: '#166534',
+        sloganColor: '#b45309',
+        slogan2Color: '#b45309',
+        textColor: '#0f172a',
+        welcomeColor: '#3f7214',
+        bgBodyColor: '#f4f7f2',
+        bgCardColor: '#ffffff',
+        hoverBgColor: '#fef3c7',
+        hoverTextColor: '#92400e',
+        hoverPanelBorder: 'glow',
+        schoolNameFont: '',
+        schoolNameEffect: '',
+        sloganFont: '',
+        slogan2Font: '',
+        sloganEffect: '',
+        schoolNameSize: 0,
+        sloganSize: 0,
+        schoolNameAutoFit: true,
+        welcomeFont: '',
+        bannerLayout: 'style-1',
+        bannerDivider: 'curve-right',
+        bannerDividerColor: '#ffffff',
+        bannerDividerStyle: 'solid',
+        fullBannerConfig: { fit: 'cover', height: 160, pos: 'center center', showLogo: true, logoSize: 90, titleSize: 28, sloganSize: 15, photoW: 300, photoH: 136, showText: true, textAlign: 'center', photoMode: 'dynamic', order: 'normal', freeMode: false, freePositions: null, customItems: [] },
+        panelHeaderTextColor: '#ffffff',
+        panelTitles: {},
+        homeButtons: {},
+        extraStyles: {},
+        navItems: (cur.navItems || []).map(it => Object.assign({}, it, { font: '', textColor: '#ffffff', useCustomBg: false, bgColor: '#5b9e22' }))
+      };
+      await fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(resetPayload) });
+      alert('✅ Đã trả giao diện về mặc định Xanh lá ban đầu!');
+      window.location.reload();
     }
 
     async function downloadBackupJson() {
@@ -1543,7 +1613,7 @@
       document.getElementById('sPhone').value = s.phone || '';
       document.getElementById('sEmail').value = s.email || 'lienhe@th-thcsbinhlieu.edu.vn';
       document.getElementById('sFacebook').value = s.facebookUrl || 'https://www.facebook.com/';
-      document.getElementById('sGoogleVerify').value = s.googleVerificationCode || '';
+      document.getElementById('sGoogleVerify').value = s.googleVerificationCode || 'jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg';
       document.getElementById('sEnableEduNews').checked = s.enableExternalEduNews !== false;
       document.getElementById('sLogo').value = s.logoUrl || '';
       document.getElementById('sBannerStatic').value = s.bannerStaticUrl || '';
@@ -2009,15 +2079,43 @@
     async function loadUsers() {
       const users = await (await fetch('/api/users')).json();
       document.getElementById('uList').innerHTML = users.map(u => `
-        <div style="padding:8px 10px;border:1px solid var(--border-light);border-radius:6px;font-size:0.86rem;">
-          <strong>${u.username}</strong> (${u.fullName}) — <em>${u.role}</em> • Quyền: ${u.permissions.join(', ')}
+        <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.86rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#f8fafc;">
+          <div>
+            <strong>${u.username}</strong> (${u.fullName}) — <em>${u.role === 'admin' ? 'Quản trị viên / Kỹ thuật' : 'Giáo viên'}</em> • Quyền: ${u.permissions.join(', ')}
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="adminResetUserPw('${u.id}','${u.username}')" style="background:#0284c7;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:0.8rem;font-weight:600;">🔄 Đặt lại mật khẩu</button>
+            ${u.username !== 'admin' ? `<button type="button" onclick="adminDeleteUser('${u.id}','${u.username}')" style="background:#dc2626;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:0.8rem;font-weight:600;">🗑️ Xóa</button>` : ''}
+          </div>
         </div>
       `).join('');
+    }
+
+    async function adminResetUserPw(userId, uname) {
+      const np = prompt(`Nhập mật khẩu mới cho tài khoản "${uname}" (tối thiểu 6 ký tự):`);
+      if (!np) return;
+      if (np.length < 6) { alert('Mật khẩu phải có ít nhất 6 ký tự!'); return; }
+      const res = await fetch('/api/users/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, newPassword: np })
+      });
+      const data = await res.json();
+      alert(res.ok ? `✅ ${data.message}` : `❌ ${data.error || 'Lỗi'}`);
+    }
+
+    async function adminDeleteUser(userId, uname) {
+      if (!confirm(`Xóa tài khoản "${uname}"?`)) return;
+      const res = await fetch('/api/users/' + userId, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) { alert('❌ ' + (data.error || 'Không xóa được')); return; }
+      loadUsers();
     }
 
     document.getElementById('uForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const perms = Array.from(document.querySelectorAll('input[name="uperm"]:checked')).map(c => c.value);
+      const role = document.getElementById('uRole').value;
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2025,7 +2123,8 @@
           username: document.getElementById('uName').value,
           fullName: document.getElementById('uFull').value,
           password: document.getElementById('uPass').value,
-          permissions: perms
+          role,
+          permissions: role === 'admin' ? ['tin-tuc','van-ban','albums','videos','tai-nguyen','thoi-khoa-bieu','media','settings','users'] : perms
         })
       });
       document.getElementById('uMsg').textContent = res.ok ? '✅ Đã tạo tài khoản!' : '❌ Lỗi';
@@ -2035,6 +2134,28 @@
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST' });
       window.location.href = 'login.html';
+    });
+
+    document.getElementById('openChangePwBtn').addEventListener('click', () => {
+      document.getElementById('cpMsg').textContent = '';
+      document.getElementById('changePwModal').style.display = 'flex';
+    });
+    document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPassword = document.getElementById('cpOld').value;
+      const newPassword = document.getElementById('cpNew').value;
+      const confirmPw = document.getElementById('cpConfirm').value;
+      const msg = document.getElementById('cpMsg');
+      if (newPassword !== confirmPw) { msg.style.color = '#dc2626'; msg.textContent = '❌ Mật khẩu nhập lại không khớp!'; return; }
+      const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword, newPassword })
+      });
+      const data = await res.json();
+      msg.style.color = res.ok ? '#166534' : '#dc2626';
+      msg.textContent = data.message || data.error || '';
+      if (res.ok) { document.getElementById('changePwForm').reset(); }
     });
 
     init();
