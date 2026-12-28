@@ -1,0 +1,859 @@
+const http = require('http');
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const zlib = require('zlib');
+
+const PORT = process.env.PORT || 3003;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const UPLOADS_DIR = path.join(PUBLIC_DIR, 'uploads');
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+
+const sessions = new Map();
+try {
+  if (fs.existsSync(SESSIONS_FILE)) {
+    const savedSess = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'));
+    Object.entries(savedSess).forEach(([k, v]) => sessions.set(k, v));
+  }
+} catch {}
+function saveSessions() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(Object.fromEntries(sessions), null, 2), 'utf8');
+  } catch {}
+}
+
+function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, key] = stored.split(':');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(key, 'hex'), Buffer.from(derived, 'hex'));
+}
+
+function initDb() {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  if (!fs.existsSync(DB_FILE)) {
+    const initial = {
+      settings: {
+        schoolName: 'TRƯỜNG TH VÀ THCS BÌNH LIÊU',
+        slogan1: 'HÔM NAY EM TỰ HÀO VỀ NHÀ TRƯỜNG',
+        slogan2: 'NGÀY MAI NHÀ TRƯỜNG TỰ HÀO VỀ EM',
+        address: 'Thôn Bình Công - xã Bình Liêu - Thành phố Quảng Ninh',
+        phone: '0917314228',
+        email: 'lienhe@th-thcsbinhlieu.edu.vn',
+        facebookUrl: 'https://www.facebook.com/',
+        welcomeText: 'CHÀO MỪNG BẠN ĐẾN VỚI CỔNG THÔNG TIN ĐIỆN TỬ TRƯỜNG TH VÀ THCS BÌNH LIÊU',
+        primaryColor: '#5b9e22',
+        fontFamily: "'Be Vietnam Pro', sans-serif",
+        schoolNameColor: '#166534',
+        sloganColor: '#b45309',
+        textColor: '#0f172a',
+        welcomeColor: '#3f7214',
+        bgBodyColor: '#f4f7f2',
+        bgCardColor: '#ffffff',
+        bannerLayout: 'style-1',
+        fullBannerUrl: '',
+        logoUrl: 'assets/logo.png',
+        bannerStaticUrl: 'assets/school-photo.jpg',
+        bannerDynamicUrls: ['assets/hao-khi-viet-nam-21-12-2026.jpg', 'assets/ngoai-khoa-hat-then-12-12-2026.jpg'],
+        googleVerificationCode: 'jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg'
+      },
+      users: [
+        {
+          id: 'u-admin',
+          username: 'admin',
+          fullName: 'Quản trị viên Nhà trường',
+          role: 'admin',
+          permissions: ['tin-tuc', 'van-ban', 'albums', 'videos', 'tai-nguyen', 'thoi-khoa-bieu', 'media', 'settings', 'users'],
+          passwordHash: hashPassword('binhlieu2026')
+        },
+        {
+          id: 'u-gv1',
+          username: 'giaovien1',
+          fullName: 'Giáo viên Tổ Chuyên môn',
+          role: 'teacher',
+          permissions: ['tin-tuc', 'albums', 'media'],
+          passwordHash: hashPassword('gv2026')
+        }
+      ],
+      posts: [],
+      blocks: {},
+      staff: [],
+      media: [],
+      timetables: {}
+    };
+    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf8');
+  }
+}
+
+function readDb() { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8').replace(/^\uFEFF/, '')); }
+function writeDb(db) { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8'); }
+
+function parseCookies(req) {
+  const list = {};
+  if (req.headers.cookie) {
+    req.headers.cookie.split(';').forEach((c) => {
+      const p = c.split('=');
+      list[p.shift().trim()] = decodeURIComponent(p.join('='));
+    });
+  }
+  return list;
+}
+
+function extractZipEntry(buf, targetName) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd === -1) return null;
+  const totalEntries = buf.readUInt16LE(eocd + 10);
+  let offset = buf.readUInt32LE(eocd + 16);
+  for (let i = 0; i < totalEntries; i++) {
+    if (buf.readUInt32LE(offset) !== 0x02014b50) break;
+    const compMethod = buf.readUInt16LE(offset + 10);
+    const compSize = buf.readUInt32LE(offset + 20);
+    const nameLen = buf.readUInt16LE(offset + 28);
+    const extraLen = buf.readUInt16LE(offset + 30);
+    const commentLen = buf.readUInt16LE(offset + 32);
+    const localOffset = buf.readUInt32LE(offset + 42);
+    const name = buf.slice(offset + 46, offset + 46 + nameLen).toString('utf8');
+    if (name === targetName) {
+      const lNameLen = buf.readUInt16LE(localOffset + 26);
+      const lExtraLen = buf.readUInt16LE(localOffset + 28);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const raw = buf.slice(dataStart, dataStart + compSize);
+      return compMethod === 0 ? raw : (compMethod === 8 ? zlib.inflateRawSync(raw) : null);
+    }
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  return null;
+}
+
+function decodeXmlEntities(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+}
+
+function colRefToIndex(ref) {
+  const letters = (ref || '').replace(/\d+/g, '').toUpperCase();
+  let idx = 0;
+  for (let i = 0; i < letters.length; i++) idx = idx * 26 + (letters.charCodeAt(i) - 64);
+  return idx - 1;
+}
+
+function parseXlsxToCsvAndCheck(fileBuf) {
+  const ssBuf = extractZipEntry(fileBuf, 'xl/sharedStrings.xml');
+  const shBuf = extractZipEntry(fileBuf, 'xl/worksheets/sheet1.xml');
+  if (!shBuf) throw new Error('Không đọc được sheet1.xml trong tệp Excel');
+
+  const shared = [];
+  if (ssBuf) {
+    const ssStr = ssBuf.toString('utf8');
+    const siMatches = ssStr.match(/<si\b[\s\S]*?<\/si>/g) || [];
+    for (const si of siMatches) {
+      const tMatches = si.match(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g) || [];
+      const joined = tMatches.map(t => decodeXmlEntities(t.replace(/<t(?:\s[^>]*)?>|<\/t>/g, ''))).join('');
+      shared.push(joined);
+    }
+  }
+
+  const shStr = shBuf.toString('utf8');
+  const rowMatches = shStr.match(/<row\b[\s\S]*?<\/row>/g) || [];
+  const rows = [];
+  for (const rXml of rowMatches) {
+    const cells = [];
+    const cMatches = rXml.match(/<c\b[\s\S]*?(?:\/>|<\/c>)/g) || [];
+    for (const cXml of cMatches) {
+      const refM = cXml.match(/\br="([A-Z]+\d+)"/);
+      if (!refM) continue;
+      const colIdx = colRefToIndex(refM[1]);
+      const typeM = cXml.match(/\bt="([^"]+)"/);
+      const cType = typeM ? typeM[1] : '';
+      let val = '';
+      if (cType === 'inlineStr') {
+        const isM = cXml.match(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/);
+        val = isM ? decodeXmlEntities(isM[1]) : '';
+      } else {
+        const vM = cXml.match(/<v>([\s\S]*?)<\/v>/);
+        if (vM) val = cType === 's' ? (shared[Number(vM[1])] || '') : decodeXmlEntities(vM[1]);
+      }
+      cells[colIdx] = String(val).trim();
+    }
+    if (cells.some(Boolean)) rows.push(cells);
+  }
+  const csvLines = rows.map(r => {
+    const full = Array.from({ length: r.length }, (_, i) => {
+      const cell = (r[i] || '').replace(/\r?\n/g, ' ');
+      return /[",]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+    });
+    return full.join(',');
+  });
+  const csvText = csvLines.join('\n');
+  const conflicts = checkCsvTeacherConflicts(rows);
+  return { csvText, conflicts };
+}
+
+function checkCsvTeacherConflicts(rowsOrCsv) {
+  let rows = rowsOrCsv;
+  if (typeof rowsOrCsv === 'string') {
+    const sep = rowsOrCsv.includes(';') && !rowsOrCsv.includes(',') ? ';' : ',';
+    rows = rowsOrCsv.split(/\r?\n/).filter(l => l.trim()).map(line => {
+      const out = []; let cur = ''; let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === sep && !inQ) { out.push(cur.trim()); cur = ''; continue; }
+        cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    });
+  }
+  let classes = [];
+  let dayIdx = 0;
+  let periodIdx = 1;
+  let classStartIdx = 2;
+  let curSession = 'Sáng';
+  let curDay = '';
+  const conflicts = [];
+
+  for (const r of rows) {
+    const joined = r.join(' ').trim();
+    if (/BUỔI CHIỀU/i.test(joined)) { curSession = 'Chiều'; continue; }
+    if (/BUỔI SÁNG/i.test(joined)) { curSession = 'Sáng'; continue; }
+    const dPos = r.findIndex(c => /^(Ngày|Thứ)$/i.test((c || '').trim()));
+    const pPos = r.findIndex(c => /^Tiết$/i.test((c || '').trim()));
+    if (pPos !== -1 && r.length > pPos + 1) {
+      dayIdx = dPos !== -1 ? dPos : 0;
+      periodIdx = pPos;
+      classStartIdx = pPos + 1;
+      classes = r.slice(classStartIdx).map(c => (c || '').trim()).filter(Boolean);
+      continue;
+    }
+    const dayCell = (r[dayIdx] || '').trim();
+    if (/^Thứ\s*\d/i.test(dayCell)) curDay = dayCell;
+    const periodCell = (r[periodIdx] || '').trim();
+    if (!classes.length || !periodCell || (!/^(Tiết\s*)?\d+$/i.test(periodCell) && !/^KTCK/i.test(periodCell))) continue;
+
+    const teacherMap = new Map();
+    for (let i = 0; i < classes.length; i++) {
+      const cell = (r[classStartIdx + i] || '').trim();
+      if (!cell || cell === '-' || cell === '—') continue;
+      let gv = '';
+      const dashM = cell.match(/[-–]\s*([^-–()]+)$/);
+      const parenM = cell.match(/\(([^()]+)\)\s*$/);
+      if (dashM) gv = dashM[1].trim();
+      else if (parenM) gv = parenM[1].trim();
+      if (!gv || /^(NGHỈ|TRỐNG|TỰ HỌC|CHÀO CỜ|SHL)$/i.test(gv)) continue;
+      const key = gv.toUpperCase();
+      if (!teacherMap.has(key)) teacherMap.set(key, []);
+      teacherMap.get(key).push(`${classes[i]} (${cell})`);
+    }
+    for (const [gv, items] of teacherMap.entries()) {
+      if (items.length > 1) {
+        conflicts.push({ session: curSession, day: curDay || '?', period: periodCell, teacher: gv, details: items });
+      }
+    }
+  }
+  return conflicts;
+}
+
+function getSessionUser(req) {
+  const sid = parseCookies(req).sid;
+  if (!sid || !sessions.has(sid)) return null;
+  return readDb().users.find((u) => u.id === sessions.get(sid)) || null;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 100 * 1024 * 1024) reject(new Error('Tệp vượt quá giới hạn (~75MB)'));
+    });
+    req.on('end', () => {
+      try { resolve(body ? JSON.parse(body) : {}); } catch (e) { reject(e); }
+    });
+  });
+}
+
+function sendJson(res, status, data, headers = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
+  res.end(JSON.stringify(data));
+}
+
+const eduNewsCache = { ts: 0, key: '', data: null };
+
+function fetchRssXml(url) {
+  return new Promise((resolve) => {
+    const req = https.get(url, { timeout: 6000, headers: { 'User-Agent': 'Mozilla/5.0' } }, (r) => {
+      if (r.statusCode !== 200) { r.resume(); return resolve(''); }
+      let xml = '';
+      r.on('data', (c) => (xml += c));
+      r.on('end', () => resolve(xml));
+    });
+    req.on('error', () => resolve(''));
+    req.on('timeout', () => { req.destroy(); resolve(''); });
+  });
+}
+
+function parseRssItems(xml, limit = 6) {
+  const items = [];
+  const itemRegex = /<item>([\s\S]*?)<\/item>/g;
+  let m;
+  while ((m = itemRegex.exec(xml)) !== null && items.length < limit) {
+    const block = m[1];
+    const title = (block.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/) || block.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+    const link = (block.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || '#';
+    const pubDate = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '';
+    const cleanTitle = title.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+    let dateStr = '';
+    if (pubDate) {
+      const d = new Date(pubDate);
+      if (!isNaN(d.getTime())) dateStr = d.toLocaleDateString('vi-VN');
+    }
+    if (cleanTitle) items.push({ title: cleanTitle, link: link.trim(), date: dateStr });
+  }
+  return items;
+}
+
+function extractLocationFromAddress(address = '') {
+  const parts = String(address).split(/[-,]/).map((s) => s.trim()).filter(Boolean);
+  const provinceRaw = parts.length ? parts[parts.length - 1] : 'Quảng Ninh';
+  const province = provinceRaw.replace(/^(tỉnh|thành phố|tp\.?)\s+/i, '').trim() || 'Quảng Ninh';
+  const localityPart = parts.find((p) => /^(xã|phường|thị trấn|huyện|quận|thị xã)\s+/i.test(p)) || (parts.length > 1 ? parts[parts.length - 2] : '');
+  const locality = localityPart.replace(/^(xã|phường|thị trấn|huyện|quận|thị xã)\s+/i, '').trim();
+  return { province, locality };
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+  '.ogg': 'video/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.svg': 'image/svg+xml'
+};
+
+initDb();
+
+const server = http.createServer(async (req, res) => {
+  const urlPath = req.url.split('?')[0];
+
+  if (urlPath === '/robots.txt') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n');
+  }
+
+  if (urlPath === '/sitemap.xml') {
+    const pages = ['', 'gioi-thieu.html', 'tin-tuc.html', 'van-ban.html', 'albums.html', 'videos.html', 'tai-nguyen.html', 'lich-lam-viec.html', 'thoi-khoa-bieu.html', 'lien-he.html'];
+    const host = req.headers.host || `localhost:${PORT}`;
+    const urls = pages.map((p) => `<url><loc>http://${host}/${p}</loc></url>`).join('');
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+    return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
+  }
+
+  try {
+    if (urlPath === '/api/login' && req.method === 'POST') {
+      const { username, password } = await readJsonBody(req);
+      const user = readDb().users.find((u) => u.username === username);
+      if (!user || !verifyPassword(password || '', user.passwordHash)) {
+        return sendJson(res, 401, { error: 'Sai tên đăng nhập hoặc mật khẩu' });
+      }
+      const sid = crypto.randomBytes(24).toString('hex');
+      sessions.set(sid, user.id);
+      saveSessions();
+      return sendJson(res, 200, { ok: true, user: { username: user.username, fullName: user.fullName, role: user.role, permissions: user.permissions } }, { 'Set-Cookie': `sid=${sid}; HttpOnly; Path=/; Max-Age=604800; SameSite=Lax` });
+    }
+
+    if (urlPath === '/api/logout' && req.method === 'POST') {
+      const sid = parseCookies(req).sid;
+      if (sid) { sessions.delete(sid); saveSessions(); }
+      return sendJson(res, 200, { ok: true }, { 'Set-Cookie': 'sid=; HttpOnly; Path=/; Max-Age=0' });
+    }
+
+    if (urlPath === '/api/me' && req.method === 'GET') {
+      const user = getSessionUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Chưa đăng nhập' });
+      return sendJson(res, 200, { username: user.username, fullName: user.fullName, role: user.role, permissions: user.permissions });
+    }
+
+    if (urlPath === '/robots.txt' && req.method === 'GET') {
+      const host = req.headers.host || 'localhost:3003';
+      const proto = (req.headers['x-forwarded-proto'] || 'http').split(',')[0];
+      const txt = `User-agent: *\nAllow: /\nSitemap: ${proto}://${host}/sitemap.xml\n`;
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end(txt);
+    }
+
+    if (urlPath === '/sitemap.xml' && req.method === 'GET') {
+      const host = req.headers.host || 'localhost:3003';
+      const proto = (req.headers['x-forwarded-proto'] || 'http').split(',')[0];
+      const base = `${proto}://${host}`;
+      const today = new Date().toISOString().slice(0, 10);
+      const pages = ['', '/gioi-thieu.html', '/tin-tuc.html', '/van-ban.html', '/albums.html', '/videos.html', '/tai-nguyen.html', '/lich-lam-viec.html', '/thoi-khoa-bieu.html', '/lien-he.html'];
+      const dbData = readDb();
+      const postUrls = (dbData.posts || []).map((p) => {
+        const mapPage = {
+          'tin-tuc': '/tin-tuc.html',
+          'van-ban': '/van-ban.html',
+          'gioi-thieu': '/gioi-thieu.html',
+          'albums': '/albums.html',
+          'videos': '/videos.html',
+          'tai-nguyen': '/tai-nguyen.html',
+          'lich-lam-viec': '/lich-lam-viec.html'
+        };
+        const pathP = mapPage[p.target] || '/tin-tuc.html';
+        return `${pathP}?post=${encodeURIComponent(p.id)}`;
+      });
+      const allPaths = Array.from(new Set([...pages, ...postUrls]));
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allPaths.map((p) => `  <url><loc>${base}${p.replace(/&/g, '&amp;')}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>`;
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+      return res.end(xml);
+    }
+
+    if (urlPath === '/api/backup' && req.method === 'GET') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ quản trị viên mới được sao lưu dữ liệu' });
+      const db = readDb();
+      const fname = `school-portal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const payload = Buffer.from(JSON.stringify(db, null, 2), 'utf8');
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${fname}"`,
+        'Content-Length': payload.length
+      });
+      return res.end(payload);
+    }
+
+    if (urlPath === '/api/backup' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ quản trị viên mới được khôi phục dữ liệu' });
+      const incoming = await readJsonBody(req);
+      if (!incoming || typeof incoming !== 'object' || !incoming.settings) {
+        return sendJson(res, 400, { error: 'Tệp sao lưu không hợp lệ (thiếu settings)' });
+      }
+      const curDb = readDb();
+      const nextDb = {
+        settings: incoming.settings || curDb.settings,
+        users: Array.isArray(incoming.users) && incoming.users.length ? incoming.users : curDb.users,
+        posts: Array.isArray(incoming.posts) ? incoming.posts : curDb.posts,
+        staff: Array.isArray(incoming.staff) ? incoming.staff : curDb.staff,
+        blocks: incoming.blocks && typeof incoming.blocks === 'object' ? incoming.blocks : curDb.blocks,
+        timetables: incoming.timetables && typeof incoming.timetables === 'object' ? incoming.timetables : curDb.timetables,
+        media: Array.isArray(incoming.media) ? incoming.media : curDb.media
+      };
+      writeDb(nextDb);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/edu-news' && req.method === 'GET') {
+      const settings = readDb().settings || {};
+      const { province, locality } = extractLocationFromAddress(settings.address || 'Quảng Ninh');
+      const cacheKey = `${province}|${locality}`;
+      if (eduNewsCache.data && eduNewsCache.key === cacheKey && (Date.now() - eduNewsCache.ts) < 15 * 60 * 1000) {
+        return sendJson(res, 200, eduNewsCache.data);
+      }
+      const qMinistry = encodeURIComponent('"Bộ Giáo dục và Đào tạo" OR "giáo dục"');
+      const qLocal = encodeURIComponent(`"giáo dục" "${province}"${locality ? ` OR "${locality}"` : ''}`);
+      const [xmlMin, xmlLoc] = await Promise.all([
+        fetchRssXml(`https://news.google.com/rss/search?q=${qMinistry}+when:3d&hl=vi&gl=VN&ceid=VN:vi`),
+        fetchRssXml(`https://news.google.com/rss/search?q=${qLocal}+when:14d&hl=vi&gl=VN&ceid=VN:vi`)
+      ]);
+      const ministryNews = parseRssItems(xmlMin, 6);
+      const localNews = parseRssItems(xmlLoc, 6);
+      const payload = {
+        province,
+        locality,
+        ministryNews: ministryNews.length ? ministryNews : [{ title: 'Thông tin chỉ đạo mới từ Bộ Giáo dục và Đào tạo', link: 'https://moet.gov.vn', date: new Date().toLocaleDateString('vi-VN') }],
+        localNews: localNews.length ? localNews : [{ title: `Tin tức giáo dục tại ${province}${locality ? ' - ' + locality : ''}`, link: 'https://news.google.com', date: new Date().toLocaleDateString('vi-VN') }],
+        fetchedAt: new Date().toLocaleTimeString('vi-VN')
+      };
+      eduNewsCache.ts = Date.now();
+      eduNewsCache.key = cacheKey;
+      eduNewsCache.data = payload;
+      return sendJson(res, 200, payload);
+    }
+
+    if (urlPath === '/api/settings' && req.method === 'GET') {
+      return sendJson(res, 200, readDb().settings);
+    }
+
+    if (urlPath === '/api/settings' && req.method === 'PUT') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới được đổi giao diện & banner' });
+      const body = await readJsonBody(req);
+      const db = readDb();
+      db.settings = { ...db.settings, ...body };
+      writeDb(db);
+      return sendJson(res, 200, db.settings);
+    }
+
+    if (urlPath === '/api/upload' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('media'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền tải tệp lên Kho Media' });
+      }
+      const { fileName, dataUrl, externalUrl } = await readJsonBody(req);
+      if (externalUrl) {
+        const cleanUrl = String(externalUrl).trim();
+        if (!/^https?:\/\//i.test(cleanUrl)) {
+          return sendJson(res, 400, { error: 'Link phải bắt đầu bằng http:// hoặc https://' });
+        }
+        const label = String(fileName || '').trim() || cleanUrl.split('/').pop()?.split('?')[0] || 'Liên kết ngoài';
+        const item = { id: 'm-' + Date.now(), name: label, url: cleanUrl, isLink: true, uploadedBy: user.fullName, date: new Date().toLocaleDateString('vi-VN') };
+        const db = readDb();
+        db.media.unshift(item);
+        writeDb(db);
+        return sendJson(res, 201, item);
+      }
+      const safeName = Date.now() + '-' + String(fileName || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const base64 = String(dataUrl || '').split(',')[1];
+      if (!base64) return sendJson(res, 400, { error: 'Dữ liệu tệp không hợp lệ' });
+      fs.writeFileSync(path.join(UPLOADS_DIR, safeName), Buffer.from(base64, 'base64'));
+      const item = { id: 'm-' + Date.now(), name: fileName, url: 'uploads/' + safeName, uploadedBy: user.fullName, date: new Date().toLocaleDateString('vi-VN') };
+      const db = readDb();
+      db.media.unshift(item);
+      writeDb(db);
+      return sendJson(res, 201, item);
+    }
+
+    if (urlPath === '/api/media' && req.method === 'GET') {
+      return sendJson(res, 200, readDb().media);
+    }
+
+    if (urlPath.startsWith('/api/media/') && req.method === 'DELETE') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('media'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền xóa tệp' });
+      }
+      const id = urlPath.replace('/api/media/', '');
+      const db = readDb();
+      const item = db.media.find((m) => m.id === id);
+      if (item && item.url && !/^https?:\/\//i.test(item.url)) {
+        const diskPath = path.join(PUBLIC_DIR, item.url);
+        if (diskPath.startsWith(UPLOADS_DIR) && fs.existsSync(diskPath)) fs.unlinkSync(diskPath);
+      }
+      db.media = db.media.filter((m) => m.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/posts' && req.method === 'GET') {
+      return sendJson(res, 200, readDb().posts);
+    }
+
+    if (urlPath === '/api/posts' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Vui lòng đăng nhập' });
+      const body = await readJsonBody(req);
+      if (user.role !== 'admin' && !user.permissions.includes(body.target)) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền đăng vào mục này' });
+      }
+      const db = readDb();
+      const nowMs = Date.now();
+      const post = {
+        id: 'p-' + nowMs,
+        createdAt: nowMs,
+        target: body.target || 'tin-tuc',
+        mediaCategory: String(body.mediaCategory || '').trim(),
+        newsCategory: String(body.newsCategory || '').trim(),
+        subTab: String(body.subTab || '').trim(),
+        title: String(body.title || '').trim(),
+        htmlContent: String(body.htmlContent || ''),
+        attachments: Array.isArray(body.attachments) ? body.attachments : [],
+        docCode: String(body.docCode || '').trim(),
+        docIssuer: String(body.docIssuer || '').trim(),
+        resGroup: String(body.resGroup || '').trim(),
+        resGrade: String(body.resGrade || '').trim(),
+        morningText: String(body.morningText || '').trim(),
+        afternoonText: String(body.afternoonText || '').trim(),
+        imageUrl: body.imageUrl || '',
+        author: user.fullName,
+        date: new Date().toLocaleDateString('vi-VN')
+      };
+      db.posts.unshift(post);
+      writeDb(db);
+      return sendJson(res, 201, post);
+    }
+
+    if (urlPath.startsWith('/api/posts/') && req.method === 'PUT') {
+      const user = getSessionUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Vui lòng đăng nhập' });
+      const id = urlPath.replace('/api/posts/', '');
+      const body = await readJsonBody(req);
+      const db = readDb();
+      const post = db.posts.find((p) => p.id === id);
+      if (!post) return sendJson(res, 404, { error: 'Không tìm thấy bài viết' });
+      if (body.title !== undefined) post.title = String(body.title).trim();
+      if (body.mediaCategory !== undefined) post.mediaCategory = String(body.mediaCategory).trim();
+      if (body.newsCategory !== undefined) post.newsCategory = String(body.newsCategory).trim();
+      if (body.htmlContent !== undefined) post.htmlContent = String(body.htmlContent);
+      if (body.docCode !== undefined) post.docCode = String(body.docCode).trim();
+      if (body.docIssuer !== undefined) post.docIssuer = String(body.docIssuer).trim();
+      if (body.resGroup !== undefined) post.resGroup = String(body.resGroup).trim();
+      if (body.resGrade !== undefined) post.resGrade = String(body.resGrade).trim();
+      if (body.morningText !== undefined) post.morningText = String(body.morningText).trim();
+      if (body.afternoonText !== undefined) post.afternoonText = String(body.afternoonText).trim();
+      if (Array.isArray(body.attachments)) post.attachments = body.attachments;
+      writeDb(db);
+      return sendJson(res, 200, post);
+    }
+
+    if (urlPath.startsWith('/api/posts/') && req.method === 'DELETE') {
+      const user = getSessionUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Vui lòng đăng nhập' });
+      const id = urlPath.replace('/api/posts/', '');
+      const db = readDb();
+      db.posts = db.posts.filter((p) => p.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/staff' && req.method === 'GET') {
+      return sendJson(res, 200, readDb().staff || []);
+    }
+
+    if (urlPath === '/api/staff' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền thêm cán bộ' });
+      const body = await readJsonBody(req);
+      const db = readDb();
+      if (!db.staff) db.staff = [];
+      const item = {
+        id: 'st-' + Date.now(),
+        name: String(body.name || '').trim(),
+        role: String(body.role || '').trim(),
+        unit: String(body.unit || '').trim(),
+        photoUrl: String(body.photoUrl || 'assets/logo.png').trim(),
+        bio: String(body.bio || '').trim()
+      };
+      db.staff.push(item);
+      writeDb(db);
+      return sendJson(res, 201, item);
+    }
+
+    if (urlPath.startsWith('/api/staff/') && req.method === 'PUT') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền sửa' });
+      const id = urlPath.replace('/api/staff/', '');
+      const body = await readJsonBody(req);
+      const db = readDb();
+      const item = (db.staff || []).find((s) => s.id === id);
+      if (!item) return sendJson(res, 404, { error: 'Không tìm thấy cán bộ' });
+      if (body.name !== undefined) item.name = String(body.name).trim();
+      if (body.role !== undefined) item.role = String(body.role).trim();
+      if (body.unit !== undefined) item.unit = String(body.unit).trim();
+      if (body.photoUrl !== undefined) item.photoUrl = String(body.photoUrl || 'assets/logo.png').trim();
+      if (body.bio !== undefined) item.bio = String(body.bio).trim();
+      writeDb(db);
+      return sendJson(res, 200, item);
+    }
+
+    if (urlPath.startsWith('/api/staff/') && req.method === 'DELETE') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền xóa' });
+      const id = urlPath.replace('/api/staff/', '');
+      const db = readDb();
+      db.staff = (db.staff || []).filter((s) => s.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/blocks' && req.method === 'GET') {
+      return sendJson(res, 200, readDb().blocks || {});
+    }
+
+    if (urlPath === '/api/blocks' && req.method === 'PUT') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền sửa/xóa khối nội dung' });
+      const { blockId, title, html, afternoonHtml, imageUrl, attachments, deleted } = await readJsonBody(req);
+      if (!blockId) return sendJson(res, 400, { error: 'Thiếu blockId' });
+      const db = readDb();
+      if (!db.blocks) db.blocks = {};
+      db.blocks[blockId] = { title, html, afternoonHtml, imageUrl, attachments: Array.isArray(attachments) ? attachments : undefined, deleted: !!deleted };
+      writeDb(db);
+      return sendJson(res, 200, db.blocks[blockId]);
+    }
+
+    if (urlPath === '/api/users' && req.method === 'GET') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền' });
+      return sendJson(res, 200, readDb().users.map((u) => ({ id: u.id, username: u.username, fullName: u.fullName, role: u.role, permissions: u.permissions })));
+    }
+
+    if (urlPath === '/api/users' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền' });
+      const body = await readJsonBody(req);
+      const db = readDb();
+      if (db.users.some((u) => u.username === body.username)) return sendJson(res, 400, { error: 'Tên đăng nhập đã tồn tại' });
+      const newUser = {
+        id: 'u-' + Date.now(),
+        username: String(body.username || '').trim(),
+        fullName: String(body.fullName || '').trim(),
+        role: body.role === 'admin' ? 'admin' : 'teacher',
+        permissions: Array.isArray(body.permissions) ? body.permissions : ['tin-tuc'],
+        passwordHash: hashPassword(String(body.password || '123456'))
+      };
+      db.users.push(newUser);
+      writeDb(db);
+      return sendJson(res, 201, { id: newUser.id, username: newUser.username, fullName: newUser.fullName, role: newUser.role, permissions: newUser.permissions });
+    }
+
+    if (urlPath === '/api/timetable' && req.method === 'GET') {
+      return sendJson(res, 200, readDb().timetables || {});
+    }
+
+    if (urlPath === '/api/timetable' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('thoi-khoa-bieu'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền cập nhật Thời khóa biểu' });
+      }
+      const { level, schoolYear, weekKey, weekLabel, csvText, fileUrl } = await readJsonBody(req);
+      const db = readDb();
+      if (!db.timetables[schoolYear]) db.timetables[schoolYear] = {};
+      db.timetables[schoolYear][weekKey] = { level: String(level || 'all'), weekLabel, csvText: csvText || '', fileUrl: fileUrl || '', updatedBy: user.fullName, updatedAt: new Date().toLocaleDateString('vi-VN') };
+      writeDb(db);
+      return sendJson(res, 201, { ok: true });
+    }
+
+    if (urlPath === '/api/timetable' && req.method === 'DELETE') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('thoi-khoa-bieu'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền xóa Thời khóa biểu' });
+      }
+      const { schoolYear, weekKey } = await readJsonBody(req);
+      const db = readDb();
+      if (db.timetables[schoolYear] && db.timetables[schoolYear][weekKey]) {
+        delete db.timetables[schoolYear][weekKey];
+        if (Object.keys(db.timetables[schoolYear]).length === 0) delete db.timetables[schoolYear];
+        writeDb(db);
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/parse-tkb-xlsx' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Chưa đăng nhập' });
+      const body = await readJsonBody(req);
+      if (body.csvText) {
+        const conflicts = checkCsvTeacherConflicts(body.csvText);
+        return sendJson(res, 200, { ok: true, csvText: body.csvText, conflicts });
+      }
+      if (!body.fileUrl) return sendJson(res, 400, { error: 'Thiếu đường dẫn tệp Excel' });
+      const rel = String(body.fileUrl).replace(/^\/+/, '');
+      const fullPath = path.join(PUBLIC_DIR, rel);
+      if (!fullPath.startsWith(PUBLIC_DIR) || !fs.existsSync(fullPath)) {
+        return sendJson(res, 404, { error: 'Không tìm thấy tệp Excel trên máy chủ' });
+      }
+      const buf = fs.readFileSync(fullPath);
+      const { csvText, conflicts } = parseXlsxToCsvAndCheck(buf);
+      return sendJson(res, 200, { ok: true, csvText, conflicts });
+    }
+  } catch (err) {
+    return sendJson(res, 500, { error: err.message });
+  }
+
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const filePath = path.join(PUBLIC_DIR, rel);
+  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('404 Not Found');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  const mimeType = MIME[ext] || 'application/octet-stream';
+  if (ext === '.html') {
+    let html = fs.readFileSync(filePath, 'utf8');
+    const st = readDb().settings || {};
+    const curName = st.schoolName || '';
+    if (curName) {
+      html = html.replace(/Trường TH và THCS Bình Liêu/gi, curName);
+    }
+    const gCode = st.googleVerificationCode || 'jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg';
+    if (gCode && !html.includes('google-site-verification')) {
+      const safeCode = String(gCode).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (safeCode) {
+        html = html.replace('</head>', `  <meta name="google-site-verification" content="${safeCode}">\n</head>`);
+      }
+    }
+    if (curName && !html.includes('EducationalOrganization')) {
+      const safeTitle = curName.replace(/"/g, '&quot;');
+      const safeDesc = `${curName} - Cổng thông tin điện tử chính thức${st.address ? ' tại ' + String(st.address).replace(/"/g, '&quot;') : ''}`;
+      const ogTags = !html.includes('og:title')
+        ? `  <meta property="og:type" content="website">\n  <meta property="og:title" content="${safeTitle}">\n  <meta property="og:description" content="${safeDesc}">\n`
+        : '';
+      const schemaObj = {
+        '@context': 'https://schema.org',
+        '@type': 'EducationalOrganization',
+        name: curName,
+        address: st.address || '',
+        telephone: st.phone || '',
+        email: st.email || ''
+      };
+      html = html.replace('</head>', `${ogTags}  <script type="application/ld+json">${JSON.stringify(schemaObj)}</script>\n</head>`);
+    }
+    const buf = Buffer.from(html, 'utf8');
+    res.writeHead(200, {
+      'Content-Type': mimeType,
+      'Content-Length': buf.length
+    });
+    return res.end(buf);
+  }
+  const stat = fs.statSync(filePath);
+  const total = stat.size;
+  const range = req.headers.range;
+  if (range) {
+    const parts = range.replace(/bytes=/, '').split('-');
+    const start = parseInt(parts[0], 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
+    if (isNaN(start) || start >= total || end >= total || start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+      return res.end();
+    }
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${total}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': (end - start) + 1,
+      'Content-Type': mimeType
+    });
+    return fs.createReadStream(filePath, { start, end }).pipe(res);
+  }
+  res.writeHead(200, {
+    'Content-Type': mimeType,
+    'Content-Length': total,
+    'Accept-Ranges': 'bytes'
+  });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+server.listen(PORT, () => {
+  console.log(`Ban 3 (Web App Pro + CMS) dang chay tai http://localhost:${PORT}`);
+});

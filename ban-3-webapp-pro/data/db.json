@@ -1,0 +1,637 @@
+{
+    "settings":  {
+                     "schoolName":  "TRƯỜNG TRUNG HỌC CƠ SỞ BÌNH LIÊU",
+                     "slogan1":  "HÔM NAY EM TỰ HÀO VỀ NHÀ TRƯỜNG",
+                     "slogan2":  "NGÀY MAI NHÀ TRƯỜNG TỰ HÀO VỀ EM",
+                     "address":  "Thôn Bình Công - xã Bình Liêu - Thành phố Quảng Ninh",
+                     "phone":  "1900101010",
+                     "welcomeText":  "CHÀO MỪNG BẠN ĐẾN VỚI CỔNG THÔNG TIN ĐIỆN TỬ TRƯỜNG TH VÀ THCS BÌNH LIÊU",
+                     "primaryColor":  "#22a059",
+                     "logoUrl":  "assets/logo.png",
+                     "bannerStaticUrl":  "assets/school-photo.jpg",
+                     "bannerDynamicUrls":  [
+                                               "assets/hao-khi-viet-nam-21-12-2026.jpg",
+                                               "assets/ngoai-khoa-hat-then-12-12-2026.jpg",
+                                               "uploads/1798126251576-Gemini_Generated_Image_ocro1nocro1nocro_1.png"
+                                           ],
+                     "facebookUrl":  "https://www.facebook.com/",
+                     "email":  "lienhe@lychithugiaovientruongthvathcsbinhlieu",
+                     "fontFamily":  "\u0027Be Vietnam Pro\u0027, sans-serif",
+                     "schoolNameColor":  "#166534",
+                     "sloganColor":  "#b30934",
+                     "textColor":  "#0f172a",
+                     "welcomeColor":  "#f15a09",
+                     "bgBodyColor":  "#f4f7f2",
+                     "bgCardColor":  "#ffffff",
+                     "bannerLayout":  "style-1",
+                     "fullBannerUrl":  "uploads/1798278186689-jpg_anh.jpg",
+                     "heroSlides":  [
+                                        {
+                                            "img":  "assets/hao-khi-viet-nam-21-12-2026.jpg",
+                                            "title":  "Chương trình \"Hào khí Việt Nam\" — 82 năm QĐND Việt Nam anh hùng",
+                                            "desc":  "Trường TH và THCS Bình Liêu tổ chức giao lưu, tặng hoa tri ân ngày 21/12/2026"
+                                        },
+                                        {
+                                            "img":  "assets/viamc-2026-7a.jpg",
+                                            "title":  "5 học sinh lớp 7A đạt 2 giải Ba, 3 giải KK Kỳ thi Toán Quốc tế VIAMC 2026",
+                                            "desc":  "Niềm tự hào của Trường TH và THCS Bình Liêu tại sân chơi trí tuệ quốc tế"
+                                        },
+                                        {
+                                            "img":  "assets/ngoai-khoa-hat-then-12-12-2026.jpg",
+                                            "title":  "Ngoại khóa: \"Thanh âm di sản Then – Lan tỏa bản sắc văn hóa\"",
+                                            "desc":  "Giao lưu nghệ nhân hát Then, đàn Tính cùng học sinh Trường TH và THCS Bình Liêu (12/12/2026)"
+                                        },
+                                        {
+                                            "img":  "assets/school-photo.jpg",
+                                            "title":  "Tập thể cán bộ, giáo viên Trường TH và THCS Bình Liêu",
+                                            "desc":  "Lễ Khai giảng năm học mới — Đoàn kết, Kỷ cương, Sáng tạo, Phát triển"
+                                        },
+                                        {
+                                            "img":  "uploads/1798168575118-windows-11-dark-wallpaper-960x600_1.jpg",
+                                            "title":  "Win bản quyền",
+                                            "desc":  "Phù hợp với mọi cấu hình của máy tính"
+                                        }
+                                    ],
+                     "panelHeaderTextColor":  "#ffffff",
+                     "panelTitles":  {
+                                         "quick":  {
+                                                       "text":  "⚡ TRA CỨU NHANH",
+                                                       "font":  "",
+                                                       "useCustomColor":  false,
+                                                       "textColor":  "#ffffff",
+                                                       "useCustomBg":  false,
+                                                       "bgColor":  "#5b9e22",
+                                                       "bodyFont":  "",
+                                                       "useBodyColor":  false,
+                                                       "bodyColor":  "#0f172a",
+                                                       "useBodyBg":  false,
+                                                       "bodyBg":  "#ffffff",
+                                                       "useBorder":  false,
+                                                       "borderColor":  "#cbd5e1",
+                                                       "hidden":  false
+                                                   },
+                                         "news":  {
+                                                      "text":  "📰 Tin mới nhất",
+                                                      "font":  "",
+                                                      "useCustomColor":  false,
+                                                      "textColor":  "#ffffff",
+                                                      "useCustomBg":  false,
+                                                      "bgColor":  "#5b9e22",
+                                                      "bodyFont":  "",
+                                                      "useBodyColor":  false,
+                                                      "bodyColor":  "#0f172a",
+                                                      "useBodyBg":  false,
+                                                      "bodyBg":  "#ffffff",
+                                                      "useBorder":  false,
+                                                      "borderColor":  "#cbd5e1",
+                                                      "hidden":  false
+                                                  },
+                                         "stats":  {
+                                                       "text":  "📊 THỐNG KÊ TRUY CẬP",
+                                                       "font":  "",
+                                                       "useCustomColor":  false,
+                                                       "textColor":  "#ffffff",
+                                                       "useCustomBg":  false,
+                                                       "bgColor":  "#5b9e22",
+                                                       "bodyFont":  "",
+                                                       "useBodyColor":  false,
+                                                       "bodyColor":  "#0f172a",
+                                                       "useBodyBg":  false,
+                                                       "bodyBg":  "#ffffff",
+                                                       "useBorder":  false,
+                                                       "borderColor":  "#cbd5e1",
+                                                       "hidden":  false
+                                                   },
+                                         "featured":  {
+                                                          "text":  "⭐ Tin nổi bật",
+                                                          "font":  "",
+                                                          "useCustomColor":  false,
+                                                          "textColor":  "#ffffff",
+                                                          "useCustomBg":  false,
+                                                          "bgColor":  "#5b9e22",
+                                                          "bodyFont":  "",
+                                                          "useBodyColor":  false,
+                                                          "bodyColor":  "#0f172a",
+                                                          "useBodyBg":  false,
+                                                          "bodyBg":  "#ffffff",
+                                                          "useBorder":  false,
+                                                          "borderColor":  "#cbd5e1",
+                                                          "hidden":  false
+                                                      },
+                                         "h24":  {
+                                                     "text":  "📌 Cập nhật 24h – Thời sự Giáo dục",
+                                                     "font":  "",
+                                                     "useCustomColor":  false,
+                                                     "textColor":  "#ffffff",
+                                                     "useCustomBg":  true,
+                                                     "bgColor":  "#225fa0",
+                                                     "bodyFont":  "",
+                                                     "useBodyColor":  false,
+                                                     "bodyColor":  "#0f172a",
+                                                     "useBodyBg":  false,
+                                                     "bodyBg":  "#ffffff",
+                                                     "useBorder":  false,
+                                                     "borderColor":  "#cbd5e1",
+                                                     "hidden":  false
+                                                 },
+                                         "activities":  {
+                                                            "text":  "📌 Hoạt động nhà trường \u0026 Tiện ích",
+                                                            "font":  "",
+                                                            "useCustomColor":  false,
+                                                            "textColor":  "#ffffff",
+                                                            "useCustomBg":  false,
+                                                            "bgColor":  "#5b9e22",
+                                                            "bodyFont":  "",
+                                                            "useBodyColor":  false,
+                                                            "bodyColor":  "#0f172a",
+                                                            "useBodyBg":  false,
+                                                            "bodyBg":  "#ffffff",
+                                                            "useBorder":  false,
+                                                            "borderColor":  "#cbd5e1",
+                                                            "hidden":  false
+                                                        },
+                                         "notice":  {
+                                                        "text":  "📢 THÔNG TIN THÔNG BÁO",
+                                                        "font":  "",
+                                                        "useCustomColor":  false,
+                                                        "textColor":  "#ffffff",
+                                                        "useCustomBg":  false,
+                                                        "bgColor":  "#5b9e22",
+                                                        "bodyFont":  "",
+                                                        "useBodyColor":  false,
+                                                        "bodyColor":  "#0f172a",
+                                                        "useBodyBg":  false,
+                                                        "bodyBg":  "#ffffff",
+                                                        "useBorder":  false,
+                                                        "borderColor":  "#cbd5e1",
+                                                        "hidden":  false
+                                                    },
+                                         "docs":  {
+                                                      "text":  "📄 Văn bản mới",
+                                                      "font":  "",
+                                                      "useCustomColor":  false,
+                                                      "textColor":  "#ffffff",
+                                                      "useCustomBg":  true,
+                                                      "bgColor":  "#2618ec",
+                                                      "bodyFont":  "",
+                                                      "useBodyColor":  false,
+                                                      "bodyColor":  "#0f172a",
+                                                      "useBodyBg":  false,
+                                                      "bodyBg":  "#ffffff",
+                                                      "useBorder":  false,
+                                                      "borderColor":  "#cbd5e1",
+                                                      "hidden":  false
+                                                  },
+                                         "media":  {
+                                                       "text":  "🎬 Videos \u0026 Albums",
+                                                       "font":  "",
+                                                       "useCustomColor":  false,
+                                                       "textColor":  "#ffffff",
+                                                       "useCustomBg":  false,
+                                                       "bgColor":  "#5b9e22",
+                                                       "bodyFont":  "",
+                                                       "useBodyColor":  false,
+                                                       "bodyColor":  "#0f172a",
+                                                       "useBodyBg":  false,
+                                                       "bodyBg":  "#ffffff",
+                                                       "useBorder":  false,
+                                                       "borderColor":  "#cbd5e1",
+                                                       "hidden":  false
+                                                   },
+                                         "map":  {
+                                                     "text":  "📍 BẢN ĐỒ VỊ TRÍ TRƯỜNG",
+                                                     "font":  "",
+                                                     "useCustomColor":  false,
+                                                     "textColor":  "#ffffff",
+                                                     "useCustomBg":  false,
+                                                     "bgColor":  "#5b9e22",
+                                                     "bodyFont":  "",
+                                                     "useBodyColor":  false,
+                                                     "bodyColor":  "#0f172a",
+                                                     "useBodyBg":  false,
+                                                     "bodyBg":  "#ffffff",
+                                                     "useBorder":  false,
+                                                     "borderColor":  "#cbd5e1",
+                                                     "hidden":  false
+                                                 }
+                                     },
+                     "navItems":  [
+                                      {
+                                          "label":  "🏠 Trang chủ",
+                                          "href":  "index.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Giới thiệu",
+                                          "href":  "gioi-thieu.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Tin tức",
+                                          "href":  "tin-tuc.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Văn bản",
+                                          "href":  "van-ban.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Albums",
+                                          "href":  "albums.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Videos",
+                                          "href":  "videos.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Tài nguyên",
+                                          "href":  "tai-nguyen.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Lịch làm việc",
+                                          "href":  "lich-lam-viec.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Thời khóa biểu",
+                                          "href":  "thoi-khoa-bieu.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Facebook",
+                                          "href":  "https://www.facebook.com/",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      },
+                                      {
+                                          "label":  "Liên hệ",
+                                          "href":  "lien-he.html",
+                                          "font":  "",
+                                          "textColor":  "#ffffff",
+                                          "useCustomBg":  false,
+                                          "bgColor":  "#5b9e22",
+                                          "children":  [
+
+                                                       ]
+                                      }
+                                  ],
+                     "homeButtons":  {
+                                         "tkb":  {
+                                                     "href":  "thoi-khoa-bieu.html",
+                                                     "text":  "Xem Thời khóa biểu",
+                                                     "font":  "",
+                                                     "useCustomColor":  false,
+                                                     "textColor":  "#ffffff",
+                                                     "useCustomBg":  true,
+                                                     "bgColor":  "#e7a20d"
+                                                 },
+                                         "lich":  {
+                                                      "href":  "lich-lam-viec.html",
+                                                      "text":  "Xem Lịch làm việc",
+                                                      "font":  "",
+                                                      "useCustomColor":  false,
+                                                      "textColor":  "#ffffff",
+                                                      "useCustomBg":  false,
+                                                      "bgColor":  "#f59e0b"
+                                                  },
+                                         "albums":  {
+                                                        "href":  "albums.html",
+                                                        "text":  "Xem Albums",
+                                                        "font":  "",
+                                                        "useCustomColor":  false,
+                                                        "textColor":  "#ffffff",
+                                                        "useCustomBg":  true,
+                                                        "bgColor":  "#f19e0e"
+                                                    },
+                                         "videos":  {
+                                                        "href":  "videos.html",
+                                                        "text":  "Xem Videos",
+                                                        "font":  "",
+                                                        "useCustomColor":  false,
+                                                        "textColor":  "#ffffff",
+                                                        "useCustomBg":  false,
+                                                        "bgColor":  "#f59e0b"
+                                                    }
+                                     },
+                     "extraStyles":  {
+                                         "topBarFont":  "",
+                                         "topBarUseBg":  false,
+                                         "topBarBg":  "#3f7214",
+                                         "topBarUseTc":  false,
+                                         "topBarTc":  "#ffffff",
+                                         "sliderFont":  "",
+                                         "sliderUseTc":  false,
+                                         "sliderTc":  "#ffffff",
+                                         "sliderUseDc":  false,
+                                         "sliderDc":  "#f1f5f9",
+                                         "footerFont":  "",
+                                         "footerUseBg":  false,
+                                         "footerBg":  "#1e293b",
+                                         "footerUseTc":  false,
+                                         "footerTc":  "#e2e8f0",
+                                         "dateFont":  "",
+                                         "dateUseBg":  false,
+                                         "dateBg":  "#f1f5f9",
+                                         "dateUseTc":  false,
+                                         "dateTc":  "#3f7214"
+                                     },
+                     "customSubTabs":  {
+                                           "gioi-thieu.html":  [
+
+                                                               ],
+                                           "van-ban.html":  [
+
+                                                            ],
+                                           "tin-tuc.html":  [
+
+                                                            ],
+                                           "tai-nguyen.html":  [
+
+                                                               ]
+                                       },
+                     "fullBannerConfig":  {
+                                              "fit":  "100% 100%",
+                                              "height":  160,
+                                              "pos":  "center center",
+                                              "showLogo":  true,
+                                              "logoSize":  90,
+                                              "titleSize":  28,
+                                              "sloganSize":  15,
+                                              "photoW":  300,
+                                              "photoH":  136,
+                                              "showText":  true,
+                                              "textAlign":  "center",
+                                              "photoMode":  "both",
+                                              "order":  "all-center",
+                                              "freeMode":  false
+                                          },
+                     "bannerDivider":  "curve-right",
+                     "hoverBgColor":  "#c7c4fd",
+                     "hoverTextColor":  "#0d7791",
+                     "bannerDividerColor":  "#f5f4f4",
+                     "bannerDividerStyle":  "solid",
+                     "customHomeBoxes":  [
+
+                                         ],
+                     "schoolNameFont":  "",
+                     "schoolNameEffect":  "",
+                     "sloganFont":  "",
+                     "sloganEffect":  "",
+                     "welcomeFont":  "Arial, sans-serif",
+                     "slogan2Color":  "#b30934",
+                     "hoverPanelBorder":  "glow",
+                     "slogan2Font":  "",
+                     "schoolNameSize":  0,
+                     "sloganSize":  0,
+                     "schoolNameAutoFit":  true,
+                     "enableExternalEduNews":  true,
+                     "googleVerificationCode":  "jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg"
+                 },
+    "users":  [
+                  {
+                      "id":  "u-admin",
+                      "username":  "admin",
+                      "fullName":  "Quản trị viên Nhà trường",
+                      "role":  "admin",
+                      "permissions":  [
+                                          "tin-tuc",
+                                          "van-ban",
+                                          "albums",
+                                          "videos",
+                                          "tai-nguyen",
+                                          "thoi-khoa-bieu",
+                                          "media",
+                                          "settings",
+                                          "users"
+                                      ],
+                      "passwordHash":  "7b122bcc55d24be19ace87b7d494d598:88000b4a7c40c47250df43f25e35d2cd6202a9fcbf0bb19b651c39b59fd6cd1d4697a51d6a8387590632b61e71e05654b3e40fdfb12ec5120530b63dd180594c"
+                  },
+                  {
+                      "id":  "u-gv1",
+                      "username":  "giaovien1",
+                      "fullName":  "Giáo viên Tổ Chuyên môn",
+                      "role":  "teacher",
+                      "permissions":  [
+                                          "tin-tuc",
+                                          "albums",
+                                          "media"
+                                      ],
+                      "passwordHash":  "39c710a4c9787757462b941d8c9839e4:6b6f32d109d20374e70c92c4630b3625024d12cc55be5028685870f0bd0ca55a67ab3588b469f29bd290b4d60b2dd1d0802bc727e5bb6e4f94813a2c9654f4f4"
+                  }
+              ],
+    "posts":  [
+                  {
+                      "id":  "p-1798185060596",
+                      "createdAt":  1798185060596,
+                      "target":  "videos",
+                      "title":  "Tập huấn AI",
+                      "htmlContent":  "Video tập huấn AI\u003cdiv style=\"margin:10px 0;\"\u003e\u003cvideo controls=\"\" style=\"width:100%;max-width:560px;border-radius:8px;\" src=\"uploads/1798184957172-taphuandep.mp4\"\u003e\u003c/video\u003e\u003c/div\u003e\u003cp\u003e\u003cbr\u003e\u003c/p\u003e\u003cdiv\u003e\u003cdiv\u003e\u003cspan style=\"color: rgb(71, 85, 105); font-family: monospace; font-size: 12.48px;\"\u003e\u003cbr\u003e\u003c/span\u003e\u003c/div\u003e\u003c/div\u003e",
+                      "attachments":  [
+
+                                      ],
+                      "docCode":  "",
+                      "docIssuer":  "Trường TH và THCS Bình Liêu",
+                      "resGroup":  "on-tap",
+                      "resGrade":  "",
+                      "morningText":  "",
+                      "afternoonText":  "",
+                      "imageUrl":  "",
+                      "author":  "Quản trị viên Nhà trường",
+                      "date":  "25/12/2026"
+                  },
+                  {
+                      "id":  "p-1798181733810",
+                      "createdAt":  1798181733810,
+                      "target":  "lich-lam-viec",
+                      "title":  "Lịch làm việc",
+                      "htmlContent":  "Ngày 01/01/2027 nghỉ tết dương lịch",
+                      "attachments":  [
+
+                                      ],
+                      "docCode":  "",
+                      "docIssuer":  "Trường TH và THCS Bình Liêu",
+                      "resGroup":  "on-tap",
+                      "resGrade":  "",
+                      "imageUrl":  "",
+                      "author":  "Quản trị viên Nhà trường",
+                      "date":  "25/12/2026"
+                  },
+                  {
+                      "id":  "p-1798160242626",
+                      "createdAt":  1798160242626,
+                      "target":  "trang-chu",
+                      "title":  "Chuyên đề",
+                      "htmlContent":  "Sáng ngày 25 tháng 12 năm 2026 Tổ Xã hội trường tổ chức chuyên đề AI\u003cimg src=\"uploads/1798162992643-2aOboRLm90oNRS5S1L4Dpt3Kw7MbCpgsHcdAcjJY.jpg\"\u003e",
+                      "attachments":  [
+
+                                      ],
+                      "docCode":  "",
+                      "docIssuer":  "Trường TH và THCS Bình Liêu",
+                      "resGroup":  "on-tap",
+                      "resGrade":  "",
+                      "imageUrl":  "",
+                      "author":  "Quản trị viên Nhà trường",
+                      "date":  "25/12/2026"
+                  }
+              ],
+    "media":  [
+                  {
+                      "id":  "m-1798278186690",
+                      "name":  "jpg anh.jpg",
+                      "url":  "uploads/1798278186689-jpg_anh.jpg",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "26/12/2026"
+                  },
+                  {
+                      "id":  "m-1798276635088",
+                      "name":  "2512_Windows-12.jpg",
+                      "url":  "uploads/1798276635087-2512_Windows-12.jpg",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "26/12/2026"
+                  },
+                  {
+                      "id":  "m-1798276244773",
+                      "name":  "21.12.2026.TKB GỬI HS TUẦN 16 (Chuẩn)).xlsx",
+                      "url":  "uploads/1798276244770-21.12.2026.TKB_G_I_HS_TU_N_16__Chu_n__.xlsx",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "26/12/2026"
+                  },
+                  {
+                      "id":  "m-1798184957179",
+                      "name":  "taphuandep.mp4",
+                      "url":  "uploads/1798184957172-taphuandep.mp4",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "25/12/2026"
+                  },
+                  {
+                      "id":  "m-1798168575121",
+                      "name":  "windows-11-dark-wallpaper-960x600_1.jpg",
+                      "url":  "uploads/1798168575118-windows-11-dark-wallpaper-960x600_1.jpg",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "25/12/2026"
+                  },
+                  {
+                      "id":  "m-1798162992645",
+                      "name":  "2aOboRLm90oNRS5S1L4Dpt3Kw7MbCpgsHcdAcjJY.jpg",
+                      "url":  "uploads/1798162992643-2aOboRLm90oNRS5S1L4Dpt3Kw7MbCpgsHcdAcjJY.jpg",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "25/12/2026"
+                  },
+                  {
+                      "id":  "m-1798126251583",
+                      "name":  "Gemini_Generated_Image_ocro1nocro1nocro 1.png",
+                      "url":  "uploads/1798126251576-Gemini_Generated_Image_ocro1nocro1nocro_1.png",
+                      "uploadedBy":  "Quản trị viên Nhà trường",
+                      "date":  "24/12/2026"
+                  }
+              ],
+    "timetables":  {
+                       "2026-2027":  {
+                                         "17":  {
+                                                    "level":  "thcs",
+                                                    "weekLabel":  "17",
+                                                    "csvText":  "",
+                                                    "fileUrl":  "uploads/1798276244770-21.12.2026.TKB_G_I_HS_TU_N_16__Chu_n__.xlsx",
+                                                    "updatedBy":  "Quản trị viên Nhà trường",
+                                                    "updatedAt":  "26/12/2026"
+                                                }
+                                     }
+                   },
+    "blocks":  {
+                   "gioi-thieu.html::block-0":  {
+                                                    "title":  "Quá trình hình thành \u0026 phát triển",
+                                                    "html":  "Trường TH và THCS Bình Liêu tọa lạc tại Thôn Bình Công - xã Bình Liêu - Thành phố Quảng Ninh. Là ngôi trường liên cấp Tiểu học và Trung học cơ sở, nhà trường luôn giữ vững truyền thống đoàn kết, vượt khó và đổi mới sáng tạo trong giảng dạy.\u003cbr\u003e\u003cbr\u003eVới phương châm \"Hôm nay em tự hào về nhà trường - Ngày mai nhà trường tự hào về em\", thầy và trò nhà trường không ngừng phấn đấu nâng cao chất lượng giáo dục toàn diện.\u003cbr\u003e\u003cbr\u003eThành lập ngày 01 tháng 11 năm 2025",
+                                                    "deleted":  false
+                                                },
+                   "tai-nguyen.html::block-3":  {
+                                                    "title":  "🎓 Kho Bài giảng E-Learning",
+                                                    "html":  "Chọn lớp từ Lớp 1 đến Lớp 12 ở hộp bên trên để xem và tải về các bài giảng điện tử, bài giảng PowerPoint / Video.",
+                                                    "imageUrl":  "",
+                                                    "attachments":  [
+
+                                                                    ],
+                                                    "deleted":  false
+                                                }
+               },
+    "staff":  [
+                  {
+                      "id":  "st-1798184701072",
+                      "name":  "Nguyễn Văn Á",
+                      "role":  "Hiệu trưởng",
+                      "unit":  "Tổ Khoa học Tự nhiên",
+                      "photoUrl":  "uploads/1798184683159-_nh-removebg-preview.png",
+                      "bio":  "CSTĐ cấp tỉnh"
+                  },
+                  {
+                      "id":  "st-1798276480129",
+                      "name":  "Nguyễn Văn A",
+                      "role":  "Hiệu trưởng",
+                      "unit":  "Ban Giám hiệu",
+                      "photoUrl":  "uploads/1798276635087-2512_Windows-12.jpg",
+                      "bio":  "LĐTT"
+                  }
+              ]
+}

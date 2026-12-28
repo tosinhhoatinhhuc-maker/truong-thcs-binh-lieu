@@ -63,7 +63,8 @@ function initDb() {
         fullBannerUrl: '',
         logoUrl: 'assets/logo.png',
         bannerStaticUrl: 'assets/school-photo.jpg',
-        bannerDynamicUrls: ['assets/hao-khi-viet-nam-21-12-2026.jpg', 'assets/ngoai-khoa-hat-then-12-12-2026.jpg']
+        bannerDynamicUrls: ['assets/hao-khi-viet-nam-21-12-2026.jpg', 'assets/ngoai-khoa-hat-then-12-12-2026.jpg'],
+        googleVerificationCode: 'jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg'
       },
       users: [
         {
@@ -796,8 +797,9 @@ const server = http.createServer(async (req, res) => {
     if (curName) {
       html = html.replace(/Trường TH và THCS Bình Liêu/gi, curName);
     }
-    if (st.googleVerificationCode && !html.includes('google-site-verification')) {
-      const safeCode = String(st.googleVerificationCode).replace(/[^a-zA-Z0-9_-]/g, '');
+    const gCode = st.googleVerificationCode || 'jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg';
+    if (gCode && !html.includes('google-site-verification')) {
+      const safeCode = String(gCode).replace(/[^a-zA-Z0-9_-]/g, '');
       if (safeCode) {
         html = html.replace('</head>', `  <meta name="google-site-verification" content="${safeCode}">\n</head>`);
       }
