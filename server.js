@@ -728,6 +728,91 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { id: newUser.id, username: newUser.username, fullName: newUser.fullName, role: newUser.role, permissions: newUser.permissions });
     }
 
+    if (urlPath === '/api/users/reset-password' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền đặt lại mật khẩu' });
+      const { userId, newPassword } = await readJsonBody(req);
+      if (!newPassword || String(newPassword).length < 6) {
+        return sendJson(res, 400, { error: 'Mật khẩu mới phải có ít nhất 6 ký tự' });
+      }
+      const db = readDb();
+      const target = db.users.find((u) => u.id === userId);
+      if (!target) return sendJson(res, 404, { error: 'Không tìm thấy tài khoản' });
+      target.passwordHash = hashPassword(String(newPassword));
+      writeDb(db);
+      return sendJson(res, 200, { ok: true, message: `Đã đặt lại mật khẩu cho ${target.username}` });
+    }
+
+    if (urlPath.startsWith('/api/users/') && req.method === 'DELETE') {
+      const user = getSessionUser(req);
+      if (!user || user.role !== 'admin') return sendJson(res, 403, { error: 'Chỉ Quản trị viên mới có quyền xóa tài khoản' });
+      const id = urlPath.replace('/api/users/', '');
+      if (id === user.id) return sendJson(res, 400, { error: 'Không thể tự xóa tài khoản đang đăng nhập' });
+      const db = readDb();
+      db.users = db.users.filter((u) => u.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (urlPath === '/api/change-password' && req.method === 'POST') {
+      const user = getSessionUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Chưa đăng nhập' });
+      const { oldPassword, newPassword } = await readJsonBody(req);
+      if (!newPassword || String(newPassword).length < 6) {
+        return sendJson(res, 400, { error: 'Mật khẩu mới phải có ít nhất 6 ký tự' });
+      }
+      const db = readDb();
+      const target = db.users.find((u) => u.id === user.id);
+      if (!target || target.passwordHash !== hashPassword(String(oldPassword || ''))) {
+        return sendJson(res, 400, { error: 'Mật khẩu hiện tại không đúng' });
+      }
+      target.passwordHash = hashPassword(String(newPassword));
+      writeDb(db);
+      return sendJson(res, 200, { ok: true, message: 'Đã đổi mật khẩu thành công!' });
+    }
+
+    if (urlPath === '/api/forgot-password' && req.method === 'POST') {
+      const { username, contact } = await readJsonBody(req);
+      const db = readDb();
+      const target = db.users.find((u) => u.username === String(username || '').trim());
+      const st = db.settings || {};
+      const cleanContact = String(contact || '').trim().toLowerCase();
+      const regEmail = String(st.email || '').trim().toLowerCase();
+      const regPhone = String(st.phone || '').replace(/\s+/g, '');
+      const cleanPhone = cleanContact.replace(/\s+/g, '');
+      const matched = target && cleanContact && (cleanContact === regEmail || (regPhone && cleanPhone === regPhone));
+      if (!matched) {
+        return sendJson(res, 400, { error: 'Tên đăng nhập hoặc Gmail / SĐT không khớp với thông tin đã đăng ký trên web.' });
+      }
+      const resendKey = process.env.RESEND_API_KEY || '';
+      if (resendKey && cleanContact.includes('@')) {
+        const tempPw = 'Truong@' + crypto.randomInt(100000, 999999);
+        const mailPayload = JSON.stringify({
+          from: process.env.MAIL_FROM || 'onboarding@resend.dev',
+          to: [st.email],
+          subject: `[${st.schoolName || 'Website Trường'}] Mật khẩu tạm thời`,
+          html: `<p>Mật khẩu mới tạm thời cho tài khoản <strong>${target.username}</strong> là: <strong>${tempPw}</strong></p><p>Vui lòng đăng nhập và đổi lại mật khẩu ngay trong Bảng điều khiển.</p>`
+        });
+        const sent = await new Promise((resolve) => {
+          const r = https.request('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(mailPayload) }
+          }, (resp) => resolve(resp.statusCode >= 200 && resp.statusCode < 300));
+          r.on('error', () => resolve(false));
+          r.write(mailPayload);
+          r.end();
+        });
+        if (sent) {
+          target.passwordHash = hashPassword(tempPw);
+          writeDb(db);
+          return sendJson(res, 200, { ok: true, message: `✅ Đã gửi mật khẩu mới tới Gmail ${st.email}!` });
+        }
+      }
+      return sendJson(res, 400, {
+        error: `Thông tin khớp, nhưng máy chủ miễn phí chưa gắn dịch vụ gửi Email/SMS tự động (RESEND_API_KEY). Vui lòng liên hệ Quản trị viên qua ${st.email || 'Gmail'} hoặc SĐT ${st.phone || ''} để cấp lại mật khẩu.`
+      });
+    }
+
     if (urlPath === '/api/timetable' && req.method === 'GET') {
       return sendJson(res, 200, readDb().timetables || {});
     }
