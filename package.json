@@ -1,0 +1,12 @@
+{
+  "name": "cong-thong-tin-truong-hoc-pro",
+  "version": "1.0.0",
+  "description": "Cổng thông tin điện tử Trường học (Bản 3 - Node.js + Admin Pro)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
