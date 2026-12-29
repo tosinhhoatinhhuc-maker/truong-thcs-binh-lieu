@@ -11,6 +11,88 @@ const UPLOADS_DIR = path.join(PUBLIC_DIR, 'uploads');
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_KEY = String(process.env.SUPABASE_KEY || '').trim();
+const hasSupabase = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+function sbHeaders(extra = {}) {
+  const headers = {
+    apikey: SUPABASE_KEY,
+    'Content-Type': 'application/json',
+    ...extra
+  };
+  if (SUPABASE_KEY.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+  }
+  return headers;
+}
+
+async function sbGetStore(id) {
+  if (!hasSupabase()) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/school_portal_store?id=eq.${encodeURIComponent(id)}&select=data`, {
+      headers: sbHeaders()
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) && rows[0] ? rows[0].data : null;
+  } catch (e) {
+    console.error('[Supabase] Loi doc store:', e.message);
+    return null;
+  }
+}
+
+async function sbUpsertStore(id, data) {
+  if (!hasSupabase()) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/school_portal_store?on_conflict=id`, {
+      method: 'POST',
+      headers: sbHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({ id, data, updated_at: new Date().toISOString() })
+    });
+    if (!res.ok) console.error('[Supabase] Loi ghi store:', res.status, await res.text());
+  } catch (e) {
+    console.error('[Supabase] Loi ghi store:', e.message);
+  }
+}
+
+async function sbUpsertFile(name, base64, mimeType) {
+  if (!hasSupabase()) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/school_portal_files?on_conflict=name`, {
+      method: 'POST',
+      headers: sbHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({ name, content_base64: base64, mime_type: mimeType })
+    });
+    if (!res.ok) console.error('[Supabase] Loi luu file:', res.status, await res.text());
+  } catch (e) {
+    console.error('[Supabase] Loi luu file:', e.message);
+  }
+}
+
+async function ensureUploadFile(relPath) {
+  const cleanRel = String(relPath || '').replace(/^\/+/, '');
+  if (!cleanRel.startsWith('uploads/')) return false;
+  const fullPath = path.join(PUBLIC_DIR, cleanRel);
+  if (!fullPath.startsWith(PUBLIC_DIR)) return false;
+  if (fs.existsSync(fullPath)) return true;
+  if (!hasSupabase()) return false;
+  const fileName = path.basename(cleanRel);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/school_portal_files?name=eq.${encodeURIComponent(fileName)}&select=content_base64`, {
+      headers: sbHeaders()
+    });
+    if (!res.ok) return false;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows[0]?.content_base64) return false;
+    if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(fullPath, Buffer.from(rows[0].content_base64, 'base64'));
+    return true;
+  } catch (e) {
+    console.error('[Supabase] Loi tai file:', e.message);
+    return false;
+  }
+}
 
 const sessions = new Map();
 try {
@@ -22,7 +104,9 @@ try {
 function saveSessions() {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(Object.fromEntries(sessions), null, 2), 'utf8');
+    const obj = Object.fromEntries(sessions);
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(obj, null, 2), 'utf8');
+    sbUpsertStore('sessions', obj);
   } catch {}
 }
 
@@ -95,7 +179,10 @@ function initDb() {
 }
 
 function readDb() { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8').replace(/^\uFEFF/, '')); }
-function writeDb(db) { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8'); }
+function writeDb(db) {
+  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  sbUpsertStore('main', db);
+}
 
 function parseCookies(req) {
   const list = {};
@@ -362,8 +449,6 @@ const MIME = {
   '.svg': 'image/svg+xml'
 };
 
-initDb();
-
 const server = http.createServer(async (req, res) => {
   const urlPath = req.url.split('?')[0];
 
@@ -402,7 +487,7 @@ const server = http.createServer(async (req, res) => {
     if (urlPath === '/api/me' && req.method === 'GET') {
       const user = getSessionUser(req);
       if (!user) return sendJson(res, 401, { error: 'Chưa đăng nhập' });
-      return sendJson(res, 200, { username: user.username, fullName: user.fullName, role: user.role, permissions: user.permissions });
+      return sendJson(res, 200, { username: user.username, fullName: user.fullName, role: user.role, permissions: user.permissions, cloudDbConnected: hasSupabase() });
     }
 
     if (urlPath === '/robots.txt' && req.method === 'GET') {
@@ -538,6 +623,8 @@ const server = http.createServer(async (req, res) => {
       const base64 = String(dataUrl || '').split(',')[1];
       if (!base64) return sendJson(res, 400, { error: 'Dữ liệu tệp không hợp lệ' });
       fs.writeFileSync(path.join(UPLOADS_DIR, safeName), Buffer.from(base64, 'base64'));
+      const uploadMime = MIME[path.extname(safeName).toLowerCase()] || 'application/octet-stream';
+      await sbUpsertFile(safeName, base64, uploadMime);
       const item = { id: 'm-' + Date.now(), name: fileName, url: 'uploads/' + safeName, uploadedBy: user.fullName, date: new Date().toLocaleDateString('vi-VN') };
       const db = readDb();
       db.media.unshift(item);
@@ -856,6 +943,7 @@ const server = http.createServer(async (req, res) => {
       if (!body.fileUrl) return sendJson(res, 400, { error: 'Thiếu đường dẫn tệp Excel' });
       const rel = String(body.fileUrl).replace(/^\/+/, '');
       const fullPath = path.join(PUBLIC_DIR, rel);
+      if (rel.startsWith('uploads/')) await ensureUploadFile(rel);
       if (!fullPath.startsWith(PUBLIC_DIR) || !fs.existsSync(fullPath)) {
         return sendJson(res, 404, { error: 'Không tìm thấy tệp Excel trên máy chủ' });
       }
@@ -869,6 +957,9 @@ const server = http.createServer(async (req, res) => {
 
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, rel);
+  if (rel.startsWith('uploads/') && !fs.existsSync(filePath)) {
+    await ensureUploadFile(rel);
+  }
   if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('404 Not Found');
@@ -939,6 +1030,27 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-server.listen(PORT, () => {
-  console.log(`Ban 3 (Web App Pro + CMS) dang chay tai http://localhost:${PORT}`);
-});
+async function startServer() {
+  initDb();
+  if (hasSupabase()) {
+    console.log('[Supabase] Dang dong bo du lieu tu dam may...');
+    const cloudDb = await sbGetStore('main');
+    if (cloudDb && typeof cloudDb === 'object' && cloudDb.settings) {
+      fs.writeFileSync(DB_FILE, JSON.stringify(cloudDb, null, 2), 'utf8');
+      console.log('[Supabase] Da tai du lieu website tu dam may.');
+    } else {
+      await sbUpsertStore('main', readDb());
+      console.log('[Supabase] Da khoi tao du lieu ban dau len dam may.');
+    }
+    const cloudSess = await sbGetStore('sessions');
+    if (cloudSess && typeof cloudSess === 'object') {
+      Object.entries(cloudSess).forEach(([k, v]) => sessions.set(k, v));
+      try { fs.writeFileSync(SESSIONS_FILE, JSON.stringify(Object.fromEntries(sessions), null, 2), 'utf8'); } catch {}
+    }
+  }
+  server.listen(PORT, () => {
+    console.log(`Ban 3 (Web App Pro + CMS) dang chay tai http://localhost:${PORT}`);
+  });
+}
+
+startServer();
