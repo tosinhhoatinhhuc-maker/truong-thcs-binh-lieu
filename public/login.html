@@ -10,29 +10,41 @@
   <main class="section">
     <div class="container" style="max-width: 440px;">
       <div class="card">
-        <h2 style="color: var(--primary-dark); margin-bottom: 12px; text-align: center;">🔐 Đăng nhập Hệ thống CMS Pro</h2>
-        <p style="font-size: 0.86rem; text-align: center; margin-bottom: 16px;">
-          Admin: <code>admin</code> / <code>binhlieu2026</code><br>
-          Giáo viên: <code>giaovien1</code> / <code>gv2026</code>
-        </p>
+        <h2 style="color: var(--primary-dark); margin-bottom: 16px; text-align: center;">🔐 Đăng nhập Hệ thống CMS Pro</h2>
         <form id="loginForm">
           <div class="form-group">
             <label for="username">Tên đăng nhập</label>
-            <input type="text" id="username" class="form-input" required>
+            <input type="text" id="username" class="form-input" autocomplete="username" required>
           </div>
           <div class="form-group">
             <label for="password">Mật khẩu</label>
             <div style="position: relative;">
-              <input type="password" id="password" class="form-input" style="padding-right: 42px;" required>
+              <input type="password" id="password" class="form-input" autocomplete="current-password" style="padding-right: 42px;" required>
               <button type="button" id="togglePw" aria-label="Hiện hoặc ẩn mật khẩu" title="Hiện / Ẩn mật khẩu" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.15rem; padding: 4px;">👁️</button>
             </div>
           </div>
           <button type="submit" class="btn btn-primary" style="width: 100%;">Đăng nhập</button>
           <div id="loginError" style="color: #dc2626; margin-top: 10px; font-size: 0.9rem;"></div>
         </form>
-        <div style="text-align: center; margin-top: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 8px;">
           <a href="index.html" style="color: var(--primary); font-size: 0.9rem;">← Quay về Trang chủ</a>
+          <button type="button" id="forgotPwBtn" style="background: none; border: none; color: #0284c7; font-size: 0.9rem; cursor: pointer; font-weight: 600; padding: 0;">Quên mật khẩu?</button>
         </div>
+
+        <form id="forgotForm" style="display: none; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);">
+          <h4 style="margin: 0 0 8px; color: var(--primary-dark);">🔑 Khôi phục mật khẩu</h4>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">Nhập Tên đăng nhập và Gmail hoặc Số điện thoại đã đăng ký trên website:</p>
+          <div class="form-group">
+            <label for="fgUser">Tên đăng nhập</label>
+            <input type="text" id="fgUser" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label for="fgContact">Gmail hoặc Số điện thoại đăng ký</label>
+            <input type="text" id="fgContact" class="form-input" placeholder="Email hoặc SĐT của trường..." required>
+          </div>
+          <button type="submit" class="btn btn-accent" style="width: 100%;">Gửi yêu cầu khôi phục</button>
+          <div id="fgMsg" style="margin-top: 10px; font-size: 0.86rem;"></div>
+        </form>
       </div>
     </div>
   </main>
@@ -43,6 +55,11 @@
       const show = pwInput.type === 'password';
       pwInput.type = show ? 'text' : 'password';
       togglePw.textContent = show ? '🙈' : '👁️';
+    });
+
+    document.getElementById('forgotPwBtn').addEventListener('click', () => {
+      const f = document.getElementById('forgotForm');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
     });
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -58,6 +75,24 @@
       const data = await res.json();
       if (!res.ok) { document.getElementById('loginError').textContent = data.error || 'Lỗi'; return; }
       window.location.href = 'admin.html';
+    });
+
+    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('fgMsg');
+      msgEl.style.color = '#475569';
+      msgEl.textContent = '⏳ Đang kiểm tra thông tin...';
+      const res = await fetch('/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('fgUser').value.trim(),
+          contact: document.getElementById('fgContact').value.trim()
+        })
+      });
+      const data = await res.json();
+      msgEl.style.color = res.ok ? '#166534' : '#b91c1c';
+      msgEl.textContent = data.message || data.error || 'Không thể xử lý yêu cầu';
     });
   </script>
 </body>
