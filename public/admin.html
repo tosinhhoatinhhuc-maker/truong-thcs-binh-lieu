@@ -22,6 +22,7 @@
       <div>
         <h2 style="text-align:center;margin:0 0 4px;">BẢNG ĐIỀU KHIỂN TRUNG TÂM TRANG WEB CỦA BAN QUẢN TRỊ</h2>
         <div id="userInfo" style="color:#fef08a;font-size:0.9rem;">Đang kiểm tra đăng nhập...</div>
+        <div id="cloudStatusBadge" style="font-size:0.8rem;margin-top:4px;"></div>
       </div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
         <a href="index.html" class="btn btn-accent">← Xem Trang chủ</a>
@@ -1006,6 +1007,12 @@
       if (!res.ok) { window.location.href = 'login.html'; return; }
       const me = await res.json();
       document.getElementById('userInfo').textContent = `Xin chào: ${me.fullName} (${me.role === 'admin' ? 'Quản trị viên' : 'Giáo viên'})`;
+      const cloudBadge = document.getElementById('cloudStatusBadge');
+      if (cloudBadge) {
+        cloudBadge.innerHTML = me.cloudDbConnected
+          ? '<span style="background:#166534;color:#dcfce7;padding:2px 10px;border-radius:999px;border:1px solid #4ade80;">☁️ Đã kết nối Kho dữ liệu đám mây Supabase (Lưu vĩnh viễn)</span>'
+          : '<span style="background:#78350f;color:#fef3c7;padding:2px 10px;border-radius:999px;border:1px solid #fbbf24;">💾 Đang lưu cục bộ (Trên Render Free cần gắn SUPABASE_URL & SUPABASE_KEY)</span>';
+      }
       if (me.role === 'admin') {
         document.getElementById('btnTabSettings').style.display = 'inline-block';
         document.getElementById('btnTabStaff').style.display = 'inline-block';
