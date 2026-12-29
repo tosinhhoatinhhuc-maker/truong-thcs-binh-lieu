@@ -676,8 +676,9 @@ async function renderDynamicPosts() {
       homeModal.classList.add('open');
     };
 
-    // 0. Cập nhật "⭐ Tin nổi bật" bằng bài mới nhất đăng vào mục Trang chủ (kèm ảnh nếu có)
-    const homeFeatured = posts.find((p) => p.target === 'trang-chu');
+    // 0. Cập nhật "⭐ Tin nổi bật" bằng bài mới nhất đăng vào mục Trang chủ (kèm ảnh nếu có) và đẩy các bài cũ xuống lưới bên dưới
+    const homeFeaturedList = posts.filter((p) => p.target === 'trang-chu');
+    const homeFeatured = homeFeaturedList[0];
     const featuredEl = document.querySelector('.featured-article');
     if (homeFeatured && featuredEl) {
       const imgUrl = homeFeatured.imageUrl || extractFirstImg(homeFeatured.htmlContent);
@@ -696,6 +697,23 @@ async function renderDynamicPosts() {
       if (linkEl) {
         linkEl.href = 'tin-tuc.html';
         linkEl.onclick = (e) => { e.preventDefault(); openPostModal(homeFeatured); };
+      }
+      const subGrid = featuredEl.closest('.panel-body')?.querySelector('.sub-featured-grid');
+      if (subGrid && homeFeaturedList.length > 1) {
+        const olderFeatured = homeFeaturedList.slice(1);
+        olderFeatured.slice().reverse().forEach((p) => {
+          const card = document.createElement('a');
+          card.href = '#';
+          card.className = 'sub-featured-card';
+          const h4 = document.createElement('h4');
+          h4.textContent = p.title || '';
+          const sp = document.createElement('span');
+          sp.textContent = '⭐ ' + (p.date || '');
+          card.appendChild(h4);
+          card.appendChild(sp);
+          card.onclick = (e) => { e.preventDefault(); openPostModal(p); };
+          subGrid.prepend(card);
+        });
       }
     }
 
