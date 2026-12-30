@@ -1714,3 +1714,53 @@ img {
 .text-effect-italic {
   font-style: italic;
 }
+
+@media (max-width: 768px) {
+  .school-banner .banner-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    padding: 12px 10px 8px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .school-banner .banner-logo-link,
+  .school-banner .banner-center,
+  .school-banner .banner-photo-wrap {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    text-align: center !important;
+    transform: none !important;
+  }
+  .school-banner .banner-logo-link {
+    width: auto !important;
+    margin-bottom: 4px;
+  }
+  .school-banner .banner-center {
+    padding: 4px 2px !important;
+  }
+  .school-banner .school-name {
+    font-size: clamp(1rem, 4.6vw, 1.35rem) !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    line-height: 1.25 !important;
+  }
+  .school-banner .banner-slogan {
+    font-size: clamp(0.76rem, 3.4vw, 0.95rem) !important;
+    white-space: normal !important;
+  }
+  .school-banner .banner-meta {
+    font-size: 0.78rem !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+  .school-banner .banner-photo-wrap {
+    height: 150px !important;
+    margin-top: 6px;
+  }
+}
