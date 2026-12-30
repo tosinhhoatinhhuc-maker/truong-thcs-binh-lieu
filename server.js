@@ -932,6 +932,204 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    if (urlPath === '/api/admissions/info' && req.method === 'GET') {
+      const db = readDb();
+      const st = db.settings || {};
+      const cfg = st.admissionConfig || {
+        enabled: true,
+        title: 'TIẾP NHẬN HỒ SƠ TUYỂN SINH ĐẦU CẤP & CHUYỂN TRƯỜNG TRỰC TUYẾN',
+        note: 'Phụ huynh điền đầy đủ thông tin bên dưới và đính kèm ảnh chụp giấy tờ (Giấy khai sinh, Thông tin cư trú/Học bạ). Sau khi nộp sẽ nhận Mã hồ sơ để tra cứu kết quả.',
+        portalUrl: 'https://quangninh.tsdc.edu.vn'
+      };
+      return sendJson(res, 200, { ...cfg, schoolName: st.schoolName || '' });
+    }
+
+    if (urlPath === '/api/admissions/detail-for-edit' && req.method === 'GET') {
+      const qs = new URL(req.url, 'http://localhost').searchParams;
+      const code = String(qs.get('code') || '').trim().toLowerCase();
+      const verify = String(qs.get('verify') || '').trim().replace(/\s+/g, '');
+      const item = (readDb().admissions || []).find((a) => String(a.code || '').toLowerCase() === code);
+      if (!item) return sendJson(res, 404, { error: 'Không tìm thấy hồ sơ' });
+      const okVerify = verify && (verify === String(item.phone || '').replace(/\s+/g, '') || (item.personalId && verify === String(item.personalId).replace(/\s+/g, '')));
+      if (!okVerify) return sendJson(res, 403, { error: 'Số điện thoại hoặc Số định danh xác nhận không khớp!' });
+      if (!/bổ sung/i.test(item.status || '')) return sendJson(res, 400, { error: 'Hồ sơ này không ở trạng thái Cần bổ sung.' });
+      return sendJson(res, 200, item);
+    }
+
+    if (urlPath === '/api/admissions/supplement' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const code = String(body.code || '').trim().toLowerCase();
+      const verify = String(body.verify || body.phone || '').trim().replace(/\s+/g, '');
+      const db = readDb();
+      const item = (db.admissions || []).find((a) => String(a.code || '').toLowerCase() === code);
+      if (!item) return sendJson(res, 404, { error: 'Không tìm thấy hồ sơ để bổ sung' });
+      const okVerify = verify && (verify === String(item.phone || '').replace(/\s+/g, '') || (item.personalId && verify === String(item.personalId).replace(/\s+/g, '')));
+      if (!okVerify) return sendJson(res, 403, { error: 'SĐT hoặc Số định danh xác nhận không khớp!' });
+      const savedFiles = Array.isArray(item.attachments) ? item.attachments.slice() : [];
+      const rawAtts = Array.isArray(body.attachments) ? body.attachments.slice(0, 5) : [];
+      for (const att of rawAtts) {
+        const base64 = String(att?.dataUrl || '').split(',')[1];
+        if (!base64) continue;
+        const safeName = Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '-' + String(att.fileName || 'bosung.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        fs.writeFileSync(path.join(UPLOADS_DIR, safeName), Buffer.from(base64, 'base64'));
+        const uploadMime = MIME[path.extname(safeName).toLowerCase()] || 'application/octet-stream';
+        await sbUpsertFile(safeName, base64, uploadMime);
+        savedFiles.push({ name: att.fileName || safeName, url: 'uploads/' + safeName });
+      }
+      ['type', 'level', 'routeType', 'studentName', 'dob', 'gender', 'personalId', 'studentCode', 'prevSchool', 'address', 'parentName', 'phone', 'email', 'note'].forEach((k) => {
+        if (body[k] !== undefined && String(body[k]).trim() !== '') item[k] = String(body[k]).trim();
+      });
+      if (body.extra && typeof body.extra === 'object') {
+        item.extra = { ...(item.extra || {}), ...body.extra };
+      }
+      item.attachments = savedFiles;
+      item.status = 'Chờ tiếp nhận';
+      item.updatedAt = new Date().toLocaleString('vi-VN');
+      writeDb(db);
+      return sendJson(res, 200, { ok: true, code: item.code, status: item.status, updatedAt: item.updatedAt });
+    }
+
+    if (urlPath === '/api/admissions/lookup' && req.method === 'GET') {
+      const qRaw = String(new URL(req.url, 'http://localhost').searchParams.get('q') || '').trim();
+      if (!qRaw) return sendJson(res, 400, { error: 'Vui lòng nhập Mã hồ sơ, SĐT hoặc Số định danh' });
+      const qLower = qRaw.toLowerCase();
+      const qDigits = qRaw.replace(/\s+/g, '');
+      const list = readDb().admissions || [];
+      const matches = list
+        .filter((a) =>
+          String(a.code || '').toLowerCase() === qLower ||
+          (qDigits.length >= 8 && String(a.phone || '').replace(/\s+/g, '') === qDigits) ||
+          (qDigits.length >= 9 && String(a.personalId || '').replace(/\s+/g, '') === qDigits)
+        )
+        .map((a) => ({
+          code: a.code,
+          type: a.type,
+          level: a.level,
+          routeType: a.routeType,
+          studentName: a.studentName,
+          status: a.status,
+          adminNote: a.adminNote || '',
+          createdAt: a.createdAt,
+          updatedAt: a.updatedAt || a.createdAt
+        }));
+      return sendJson(res, 200, matches);
+    }
+
+    if (urlPath === '/api/admissions' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const db = readDb();
+      const cfg = (db.settings && db.settings.admissionConfig) || { enabled: true };
+      if (cfg.enabled === false) {
+        return sendJson(res, 403, { error: 'Hiện tại nhà trường đang tạm đóng tiếp nhận hồ sơ trực tuyến.' });
+      }
+      const studentName = String(body.studentName || '').trim();
+      const phone = String(body.phone || '').trim();
+      if (!studentName || !phone) {
+        return sendJson(res, 400, { error: 'Vui lòng nhập đầy đủ Họ tên học sinh và Số điện thoại liên hệ.' });
+      }
+      if (!Array.isArray(db.admissions)) db.admissions = [];
+      const yr = new Date().getFullYear();
+      const code = `HS${yr}-${String(db.admissions.length + 1).padStart(4, '0')}`;
+      const savedFiles = [];
+      const rawAtts = Array.isArray(body.attachments) ? body.attachments.slice(0, 5) : [];
+      for (const att of rawAtts) {
+        const base64 = String(att?.dataUrl || '').split(',')[1];
+        if (!base64) continue;
+        const safeName = Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '-' + String(att.fileName || 'hoso.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        fs.writeFileSync(path.join(UPLOADS_DIR, safeName), Buffer.from(base64, 'base64'));
+        const uploadMime = MIME[path.extname(safeName).toLowerCase()] || 'application/octet-stream';
+        await sbUpsertFile(safeName, base64, uploadMime);
+        savedFiles.push({ name: att.fileName || safeName, url: 'uploads/' + safeName });
+      }
+      const item = {
+        id: 'adm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        code,
+        type: String(body.type || 'Tuyển sinh đầu cấp').trim(),
+        level: String(body.level || 'Lớp 6').trim(),
+        routeType: String(body.routeType || 'Đúng tuyến').trim(),
+        studentName,
+        dob: String(body.dob || '').trim(),
+        gender: String(body.gender || '').trim(),
+        personalId: String(body.personalId || '').trim(),
+        studentCode: String(body.studentCode || '').trim(),
+        prevSchool: String(body.prevSchool || '').trim(),
+        address: String(body.address || '').trim(),
+        parentName: String(body.parentName || '').trim(),
+        phone,
+        email: String(body.email || '').trim(),
+        note: String(body.note || '').trim(),
+        extra: (body.extra && typeof body.extra === 'object') ? body.extra : {},
+        attachments: savedFiles,
+        status: 'Chờ tiếp nhận',
+        adminNote: '',
+        createdAt: new Date().toLocaleString('vi-VN'),
+        updatedAt: new Date().toLocaleString('vi-VN')
+      };
+      db.admissions.unshift(item);
+      writeDb(db);
+      return sendJson(res, 201, { ok: true, code: item.code, status: item.status, createdAt: item.createdAt });
+    }
+
+    if (urlPath === '/api/admissions' && req.method === 'GET') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('tuyen-sinh'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền xem danh sách hồ sơ tuyển sinh' });
+      }
+      const db = readDb();
+      return sendJson(res, 200, { items: db.admissions || [], config: (db.settings && db.settings.admissionConfig) || { enabled: true } });
+    }
+
+    if (urlPath === '/api/admissions/config' && req.method === 'PUT') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('tuyen-sinh'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền cấu hình Tuyển sinh' });
+      }
+      const body = await readJsonBody(req);
+      const db = readDb();
+      if (!db.settings) db.settings = {};
+      db.settings.admissionConfig = {
+        enabled: body.enabled !== false,
+        title: String(body.title || '').trim(),
+        note: String(body.note || '').trim(),
+        portalUrl: String(body.portalUrl || 'https://quangninh.tsdc.edu.vn').trim()
+      };
+      writeDb(db);
+      return sendJson(res, 200, { ok: true, config: db.settings.admissionConfig });
+    }
+
+    if (urlPath.startsWith('/api/admissions/') && req.method === 'PUT') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('tuyen-sinh'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền cập nhật hồ sơ' });
+      }
+      const id = decodeURIComponent(urlPath.slice('/api/admissions/'.length));
+      const { status, adminNote } = await readJsonBody(req);
+      const db = readDb();
+      if (!Array.isArray(db.admissions)) db.admissions = [];
+      const item = db.admissions.find((a) => a.id === id);
+      if (!item) return sendJson(res, 404, { error: 'Không tìm thấy hồ sơ' });
+      if (status) item.status = String(status).trim();
+      item.adminNote = String(adminNote || '').trim();
+      item.updatedAt = new Date().toLocaleString('vi-VN');
+      item.updatedBy = user.fullName;
+      writeDb(db);
+      return sendJson(res, 200, { ok: true, item });
+    }
+
+    if (urlPath.startsWith('/api/admissions/') && req.method === 'DELETE') {
+      const user = getSessionUser(req);
+      if (!user || (user.role !== 'admin' && !user.permissions.includes('tuyen-sinh'))) {
+        return sendJson(res, 403, { error: 'Bạn không có quyền xóa hồ sơ' });
+      }
+      const id = decodeURIComponent(urlPath.slice('/api/admissions/'.length));
+      const db = readDb();
+      db.admissions = (db.admissions || []).filter((a) => a.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (urlPath === '/api/parse-tkb-xlsx' && req.method === 'POST') {
       const user = getSessionUser(req);
       if (!user) return sendJson(res, 401, { error: 'Chưa đăng nhập' });
