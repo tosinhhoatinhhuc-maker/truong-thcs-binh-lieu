@@ -968,6 +968,9 @@ const server = http.createServer(async (req, res) => {
   const mimeType = MIME[ext] || 'application/octet-stream';
   if (ext === '.html') {
     let html = fs.readFileSync(filePath, 'utf8');
+    if (rel !== 'admin.html' && rel !== 'login.html') {
+      html = html.replace(/<meta\s+name=["']viewport["']\s+content=["'][^"']*["']\s*\/?>/i, '<meta name="viewport" content="width=1280">');
+    }
     const st = readDb().settings || {};
     const curName = st.schoolName || '';
     if (curName) {
