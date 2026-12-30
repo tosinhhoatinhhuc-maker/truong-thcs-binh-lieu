@@ -52,6 +52,7 @@
       <div class="cms-tabs" style="gap:8px;align-items:center;justify-content:center;background:#fff;padding:10px 14px;border-radius:12px;border:1px solid var(--border);box-shadow:var(--shadow-sm);">
         <button class="cms-tab active" data-tab="tab-posts" style="padding:8px 14px;font-size:0.88rem;">✏️ Đăng bài &amp; Nội dung</button>
         <button class="cms-tab" data-tab="tab-tkb" style="padding:8px 14px;font-size:0.88rem;">📅 Thời khóa biểu</button>
+        <button class="cms-tab" data-tab="tab-admissions" id="btnTabAdmissions" style="display:none;padding:8px 14px;font-size:0.88rem;">🎓 Tuyển sinh &amp; Hồ sơ</button>
         <button class="cms-tab" data-tab="tab-staff" id="btnTabStaff" style="display:none;padding:8px 14px;font-size:0.88rem;">👥 Cơ cấu tổ chức</button>
         <button class="cms-tab" data-tab="tab-media" style="padding:8px 14px;font-size:0.88rem;">🖼️ Kho Media</button>
         <button class="cms-tab" data-tab="tab-settings" id="btnTabSettings" style="display:none;padding:8px 14px;font-size:0.88rem;">🎨 Giao diện &amp; Banner</button>
@@ -491,6 +492,10 @@
                     <input type="checkbox" id="sEnableEduNews" checked>
                     <span>📰 Hiện hộp "Cập nhật 24h — Tin giáo dục từ Bộ &amp; Sở GD&amp;ĐT" (tắt nếu trường chỉ muốn đăng tin nội bộ theo NĐ 147/2024)</span>
                   </label>
+                  <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:0.86rem;font-weight:600;">
+                    <input type="checkbox" id="sEnableAdmissions">
+                    <span>🎓 Bật mục "Tuyển sinh đầu cấp &amp; Tiếp nhận hồ sơ trực tuyến" (hiện sau "Liên hệ" &amp; mở tab Tuyển sinh)</span>
+                  </label>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" onclick="downloadBackupJson()" class="btn btn-primary" style="background:#0284c7;padding:6px 12px;font-size:0.82rem;">⬇️ Tải sao lưu (.json)</button>
                     <label class="btn btn-primary" style="background:#7c3aed;padding:6px 12px;font-size:0.82rem;cursor:pointer;margin:0;">
@@ -859,6 +864,7 @@
               <label><input type="checkbox" name="uperm" value="videos"> Videos</label>
               <label><input type="checkbox" name="uperm" value="tai-nguyen"> Tài nguyên</label>
               <label><input type="checkbox" name="uperm" value="thoi-khoa-bieu"> Thời khóa biểu</label>
+              <label><input type="checkbox" name="uperm" value="tuyen-sinh"> Tuyển sinh</label>
               <label><input type="checkbox" name="uperm" value="media" checked> Kho Media</label>
             </div>
           </div>
@@ -866,6 +872,63 @@
           <span id="uMsg" style="margin-left:10px;"></span>
         </form>
         <div id="uList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- TAB 7: TUYỂN SINH & HỒ SƠ TRỰC TUYẾN -->
+      <div class="cms-panel card" id="tab-admissions">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h3 style="margin:0;">🎓 Quản lý Tuyển sinh &amp; Tiếp nhận Hồ sơ trực tuyến</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="tuyen-sinh.html" target="_blank" class="btn btn-accent" style="padding:6px 12px;font-size:0.86rem;">🌐 Xem trang Tuyển sinh</a>
+            <button type="button" id="exportAdmCsvBtn" class="btn btn-primary" style="padding:6px 12px;font-size:0.86rem;background:#0284c7;">📥 Xuất danh sách Excel (.csv)</button>
+          </div>
+        </div>
+
+        <form id="admConfigForm" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;margin:0;">
+              <input type="checkbox" id="admCfgEnabled" checked> Mở tiếp nhận hồ sơ trực tuyến
+            </label>
+            <button type="submit" class="btn btn-primary" style="padding:6px 14px;font-size:0.86rem;">💾 Lưu cấu hình đợt tuyển sinh</button>
+          </div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:8px;">
+              <label>Tiêu đề thông báo trên trang Tuyển sinh</label>
+              <input type="text" id="admCfgTitle" class="form-input" placeholder="TIẾP NHẬN HỒ SƠ TUYỂN SINH ĐẦU CẤP...">
+            </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label>Link Cổng Tuyển sinh Sở GD&amp;ĐT (nếu có)</label>
+              <input type="url" id="admCfgPortalUrl" class="form-input" placeholder="https://quangninh.tsdc.edu.vn">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Hướng dẫn / Lịch thu hồ sơ</label>
+            <textarea id="admCfgNote" class="form-textarea" rows="2"></textarea>
+          </div>
+          <div id="admCfgMsg" style="font-size:0.85rem;margin-top:6px;"></div>
+        </form>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+          <select id="admFilterStatus" class="form-select">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Chờ tiếp nhận">🟡 Chờ tiếp nhận</option>
+            <option value="Cần bổ sung giấy tờ">🔵 Cần bổ sung giấy tờ</option>
+            <option value="Đã tiếp nhận / Trúng tuyển">🟢 Đã tiếp nhận / Trúng tuyển</option>
+            <option value="Từ chối / Chưa đạt">🔴 Từ chối / Chưa đạt</option>
+          </select>
+          <input type="text" id="admFilterText" class="form-input" placeholder="Tìm theo Mã hồ sơ, Tên HS, SĐT..." style="flex:1;min-width:200px;">
+        </div>
+        <div id="admListWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div id="admViewModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:400;align-items:center;justify-content:center;padding:16px;">
+          <div style="background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;box-shadow:0 15px 35px rgba(0,0,0,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+              <h3 id="admViewTitle" style="margin:0;color:var(--primary-dark);">Chi tiết hồ sơ</h3>
+              <button type="button" onclick="document.getElementById('admViewModal').style.display='none'" style="background:#e2e8f0;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:700;">✕ Đóng</button>
+            </div>
+            <div id="admViewBody" style="font-size:0.92rem;line-height:1.6;"></div>
+            <div id="admViewActions" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);"></div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -1020,6 +1083,15 @@
         loadSettings();
         loadStaff();
         loadUsers();
+      }
+      if (me.role === 'admin' || (me.permissions || []).includes('tuyen-sinh')) {
+        try {
+          const stCfg = await (await fetch('/api/settings', { cache: 'no-store' })).json();
+          if (stCfg.enableAdmissions === true) {
+            document.getElementById('btnTabAdmissions').style.display = 'inline-block';
+            loadAdmissions();
+          }
+        } catch {}
       }
       loadPosts();
       loadMedia();
@@ -1622,6 +1694,7 @@
       document.getElementById('sFacebook').value = s.facebookUrl || 'https://www.facebook.com/';
       document.getElementById('sGoogleVerify').value = s.googleVerificationCode || 'jmikHjNEOlyWbJNXKYUMCnKg8pVaVitPAZhKF8hGkDg';
       document.getElementById('sEnableEduNews').checked = s.enableExternalEduNews !== false;
+      document.getElementById('sEnableAdmissions').checked = s.enableAdmissions === true;
       document.getElementById('sLogo').value = s.logoUrl || '';
       document.getElementById('sBannerStatic').value = s.bannerStaticUrl || '';
       document.getElementById('sBannerDynamic').value = (s.bannerDynamicUrls || []).join('\n');
@@ -1926,6 +1999,7 @@
           facebookUrl: document.getElementById('sFacebook').value.trim(),
           googleVerificationCode: document.getElementById('sGoogleVerify').value.trim(),
           enableExternalEduNews: document.getElementById('sEnableEduNews').checked,
+          enableAdmissions: document.getElementById('sEnableAdmissions').checked,
           logoUrl: document.getElementById('sLogo').value,
           bannerStaticUrl: document.getElementById('sBannerStatic').value,
           bannerDynamicUrls: dynList,
@@ -2022,6 +2096,11 @@
         })
       });
       document.getElementById('sMsg').textContent = res.ok ? '✅ Đã lưu cấu hình & Banner!' : '❌ Lỗi';
+      if (res.ok) {
+        const admOn = document.getElementById('sEnableAdmissions').checked;
+        document.getElementById('btnTabAdmissions').style.display = admOn ? 'inline-block' : 'none';
+        if (admOn) loadAdmissions();
+      }
     });
 
     let editingStaffId = null;
@@ -2163,6 +2242,243 @@
       msg.style.color = res.ok ? '#166534' : '#dc2626';
       msg.textContent = data.message || data.error || '';
       if (res.ok) { document.getElementById('changePwForm').reset(); }
+    });
+
+    window._admissionsCache = [];
+    async function loadAdmissions() {
+      try {
+        const res = await fetch('/api/admissions', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        window._admissionsCache = data.items || [];
+        const cfg = data.config || {};
+        document.getElementById('admCfgEnabled').checked = cfg.enabled !== false;
+        document.getElementById('admCfgTitle').value = cfg.title || '';
+        document.getElementById('admCfgPortalUrl').value = cfg.portalUrl || 'https://quangninh.tsdc.edu.vn';
+        document.getElementById('admCfgNote').value = cfg.note || '';
+        renderAdmissionsList();
+      } catch {}
+    }
+
+    function renderAdmissionsList() {
+      const wrap = document.getElementById('admListWrap');
+      if (!wrap) return;
+      const stFilter = document.getElementById('admFilterStatus').value;
+      const txtFilter = document.getElementById('admFilterText').value.trim().toLowerCase();
+      const filtered = (window._admissionsCache || []).filter((a) => {
+        if (stFilter && a.status !== stFilter) return false;
+        if (txtFilter) {
+          const hay = `${a.code} ${a.studentName} ${a.phone} ${a.personalId} ${a.parentName}`.toLowerCase();
+          if (!hay.includes(txtFilter)) return false;
+        }
+        return true;
+      });
+      if (!filtered.length) {
+        wrap.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted);border:1px dashed var(--border);border-radius:8px;">Chưa có hồ sơ nào phù hợp.</div>';
+        return;
+      }
+      wrap.innerHTML = filtered.map((a) => {
+        const attsHtml = (a.attachments || []).map((f) => `<a href="${f.url}" target="_blank" style="display:inline-block;padding:3px 8px;background:#e0f2fe;color:#0369a1;border-radius:4px;font-size:0.8rem;text-decoration:none;margin-right:6px;">📎 ${f.name}</a>`).join('');
+        return `
+          <div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:#fff;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+              <div>
+                <strong style="color:var(--primary-dark);font-size:1rem;">${a.code} — ${a.studentName}</strong>
+                <span style="font-size:0.82rem;color:var(--text-muted);margin-left:8px;">(${a.type} • ${a.level} • ${a.routeType})</span>
+              </div>
+              <span style="font-size:0.8rem;color:var(--text-muted);">Nộp: ${a.createdAt}</span>
+            </div>
+            <div style="font-size:0.86rem;line-height:1.55;color:#334155;margin-bottom:8px;">
+              ${a.dob ? `Ngày sinh: <strong>${a.dob}</strong> (${a.gender || ''}) &nbsp;|&nbsp; ` : ''}
+              ${a.personalId ? `Số định danh: <strong>${a.personalId}</strong> &nbsp;|&nbsp; ` : ''}
+              ${a.studentCode ? `Mã HS: <strong>${a.studentCode}</strong><br>` : ''}
+              Phụ huynh: <strong>${a.parentName || '—'}</strong> &nbsp;|&nbsp; SĐT: <strong>${a.phone}</strong> ${a.email ? `(${a.email})` : ''}<br>
+              ${a.prevSchool ? `Trường cũ: ${a.prevSchool} &nbsp;|&nbsp; ` : ''}Địa chỉ: ${a.address || '—'}
+              ${a.note ? `<br>Ghi chú PH: <em>${a.note}</em>` : ''}
+              ${attsHtml ? `<div style="margin-top:6px;">Giấy tờ: ${attsHtml}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px dashed var(--border-light);">
+              <select id="admSt-${a.id}" class="form-select" style="padding:5px 8px;font-size:0.84rem;">
+                ${['Chờ tiếp nhận', 'Cần bổ sung giấy tờ', 'Đã tiếp nhận / Trúng tuyển', 'Từ chối / Chưa đạt'].map((opt) => `<option value="${opt}" ${a.status === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+              <input type="text" id="admNt-${a.id}" class="form-input" value="${(a.adminNote || '').replace(/"/g, '&quot;')}" placeholder="Ghi chú phản hồi cho phụ huynh..." style="flex:1;min-width:180px;padding:5px 8px;font-size:0.84rem;">
+              <button type="button" onclick="adminViewAdmission('${a.id}')" style="background:#0f172a;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:600;">👁️ Xem hồ sơ</button>
+              <button type="button" onclick="quickReviewAdmission('${a.id}', 'Đã tiếp nhận / Trúng tuyển')" style="background:#16a34a;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:600;">✅ Duyệt</button>
+              <button type="button" onclick="returnAdmissionForSupplement('${a.id}')" style="background:#d97706;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:600;">↩️ Trả bổ sung</button>
+              <button type="button" onclick="saveAdmissionStatus('${a.id}')" style="background:#0369a1;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:600;">💾 Lưu</button>
+              <button type="button" onclick="adminPrintAdmission('${a.id}')" style="background:#6366f1;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:600;">🖨️ In phiếu</button>
+              <button type="button" onclick="deleteAdmissionItem('${a.id}', '${a.code}')" style="background:#dc2626;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:600;">🗑️ Xóa</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adminPrintAdmission(id) {
+      const a = (window._admissionsCache || []).find((x) => x.id === id);
+      if (!a) return;
+      const ex = a.extra || {};
+      const lv = a.level || '';
+      const sName = (document.getElementById('sName')?.value || 'Trường học').trim();
+      const yr = new Date().getFullYear();
+      let formTitle = `PHIẾU ĐĂNG KÝ XÉT TUYỂN (${lv.toUpperCase()})`;
+      if (lv.includes('Lớp 1 (')) formTitle = 'PHIẾU ĐĂNG KÝ XÉT TUYỂN VÀO LỚP 1';
+      else if (lv.includes('Lớp 6')) formTitle = 'ĐƠN XIN DỰ TUYỂN VÀO LỚP 6 THCS';
+      else if (lv.includes('Lớp 10')) formTitle = 'PHIẾU ĐĂNG KÝ DỰ TUYỂN VÀO LỚP 10 THPT';
+      else if (lv.includes('Mầm non')) formTitle = 'ĐƠN XIN NHẬP HỌC MẦM NON';
+      const w = window.open('', '_blank', 'width=850,height=950');
+      w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${formTitle}</title>
+        <style>body{font-family:"Times New Roman",serif;padding:28px 36px;color:#000;line-height:1.55;font-size:14pt;}
+        .hdr{display:flex;justify-content:space-between;text-align:center;margin-bottom:14px;font-size:12pt;}
+        h2{text-align:center;margin:8px 0 4px;font-size:15pt;} .sub{text-align:center;font-weight:bold;margin-bottom:14px;}
+        .sig{display:flex;justify-content:space-between;text-align:center;margin-top:26px;font-size:12.5pt;}
+        @media print{button{display:none;}}</style></head><body>
+        <div style="text-align:right;margin-bottom:8px;"><button onclick="window.print()" style="padding:6px 14px;cursor:pointer;">🖨️ In phiếu</button></div>
+        <div class="hdr">
+          <div><strong>UBND / SỞ GD&amp;ĐT</strong><br><strong>${sName.toUpperCase()}</strong></div>
+          <div><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br><u>Độc lập - Tự do - Hạnh phúc</u></div>
+        </div>
+        <h2>${formTitle}</h2>
+        <div class="sub">NĂM HỌC ${yr} - ${yr + 1}<br>Kính gửi: Hội đồng tuyển sinh ${sName}</div>
+        <p><strong>Mã hồ sơ:</strong> ${a.code} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Đối tượng:</strong> ${a.routeType || 'Đúng tuyến'} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Trạng thái:</strong> ${a.status}</p>
+        <p>1. Họ và tên học sinh: <strong>${(a.studentName || '').toUpperCase()}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; Giới tính: <strong>${a.gender || ''}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; Dân tộc: <strong>${ex.ethnicity || '...........'}</strong></p>
+        <p>2. Ngày sinh: <strong>${a.dob || '...........'}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; Nơi sinh: <strong>${ex.birthPlace || '...........'}</strong></p>
+        <p>3. Số định danh cá nhân: <strong>${a.personalId || '...........'}</strong> ${a.studentCode ? `&nbsp;&nbsp;|&nbsp;&nbsp; Mã HS: <strong>${a.studentCode}</strong>` : ''}</p>
+        <p>4. Nơi thường trú: <strong>${a.address || '...........'}</strong></p>
+        ${ex.currentAddress ? `<p>5. Nơi ở hiện tại: <strong>${ex.currentAddress}</strong></p>` : ''}
+        <p>6. Đối tượng chính sách: <strong>${ex.policyGroup || 'Không'}</strong> ${ex.disability ? `&nbsp;&nbsp;|&nbsp;&nbsp; Dạng tật: <strong>${ex.disability}</strong>` : ''}</p>
+        <p>7. Họ tên Cha: <strong>${ex.fatherName || '...........'}</strong> (${ex.fatherYear || '...'}) — Nghề nghiệp: ${ex.fatherJob || '...'} — SĐT: ${ex.fatherPhone || '...'}</p>
+        <p>8. Họ tên Mẹ: <strong>${ex.motherName || '...........'}</strong> (${ex.motherYear || '...'}) — Nghề nghiệp: ${ex.motherJob || '...'} — SĐT: ${ex.motherPhone || '...'}</p>
+        <p>9. Số điện thoại liên hệ chính: <strong>${a.phone || ''}</strong> ${a.email ? `&nbsp;&nbsp;|&nbsp;&nbsp; Email: ${a.email}` : ''}</p>
+        ${a.prevSchool ? `<p>10. Trường đã học cấp dưới: <strong>${a.prevSchool}</strong></p>` : ''}
+        ${ex.achievements ? `<p>11. Thành tích nổi bật: ${ex.achievements}</p>` : ''}
+        ${ex.wishes ? `<p>12. Nguyện vọng / Ngoại ngữ: ${ex.wishes}</p>` : ''}
+        <div class="sig">
+          <div><strong>XÁC NHẬN TRƯỜNG CẤP DƯỚI</strong><br><em>(Ký, ghi rõ họ tên, đóng dấu)</em></div>
+          <div><strong>CHA (MẸ) HOẶC GIÁM HỘ</strong><br><em>(Ký, ghi rõ họ tên)</em></div>
+          <div><em>Ngày .... tháng .... năm ${yr}</em><br><strong>NGƯỜI NHẬN HỒ SƠ</strong><br><em>(Ký, ghi rõ họ tên)</em></div>
+        </div></body></html>`);
+      w.document.close();
+    }
+
+    function adminViewAdmission(id) {
+      const a = (window._admissionsCache || []).find((x) => x.id === id);
+      if (!a) return;
+      const ex = a.extra || {};
+      document.getElementById('admViewTitle').textContent = `👁️ Kiểm tra hồ sơ ${a.code} — ${a.studentName}`;
+      const attPreview = (a.attachments || []).map((f) => {
+        const isImg = /\.(jpg|jpeg|png|gif|webp)$/i.test(f.url || '');
+        return isImg
+          ? `<div style="border:1px solid var(--border);border-radius:8px;padding:6px;background:#f8fafc;"><a href="${f.url}" target="_blank"><img src="${f.url}" alt="${f.name}" style="max-width:100%;max-height:240px;object-fit:contain;display:block;margin:0 auto;"></a><div style="font-size:0.78rem;text-align:center;margin-top:4px;">${f.name}</div></div>`
+          : `<a href="${f.url}" target="_blank" style="display:inline-block;padding:6px 10px;background:#e0f2fe;color:#0369a1;border-radius:6px;text-decoration:none;">📎 Mở tệp: ${f.name}</a>`;
+      }).join('');
+      document.getElementById('admViewBody').innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">
+          <div><strong>Loại:</strong> ${a.type}</div>
+          <div><strong>Cấp/Khối:</strong> ${a.level} (${a.routeType})</div>
+          <div><strong>Họ tên HS:</strong> ${a.studentName}</div>
+          <div><strong>Ngày sinh:</strong> ${a.dob || '—'} (${a.gender || ''})</div>
+          <div><strong>Nơi sinh:</strong> ${ex.birthPlace || '—'}</div>
+          <div><strong>Dân tộc:</strong> ${ex.ethnicity || '—'}</div>
+          <div><strong>Số định danh:</strong> ${a.personalId || '—'}</div>
+          <div><strong>Mã HS cũ:</strong> ${a.studentCode || '—'}</div>
+          <div><strong>Trường cũ:</strong> ${a.prevSchool || '—'}</div>
+          <div><strong>Chính sách / Khuyết tật:</strong> ${[ex.policyGroup, ex.disability].filter(Boolean).join(' / ') || 'Không'}</div>
+          <div style="grid-column:1/-1;"><strong>Nơi thường trú:</strong> ${a.address || '—'} ${ex.currentAddress ? `| <strong>Chỗ ở hiện tại:</strong> ${ex.currentAddress}` : ''}</div>
+          <div><strong>Cha:</strong> ${ex.fatherName || '—'} (${ex.fatherYear || '—'}) • ${ex.fatherJob || ''} • ${ex.fatherPhone || ''}</div>
+          <div><strong>Mẹ:</strong> ${ex.motherName || '—'} (${ex.motherYear || '—'}) • ${ex.motherJob || ''} • ${ex.motherPhone || ''}</div>
+          <div><strong>SĐT liên hệ:</strong> ${a.phone} ${a.email ? `| ${a.email}` : ''}</div>
+          <div><strong>Trạng thái hiện tại:</strong> <strong>${a.status}</strong></div>
+          ${ex.achievements ? `<div style="grid-column:1/-1;"><strong>Thành tích:</strong> ${ex.achievements}</div>` : ''}
+          ${ex.wishes ? `<div style="grid-column:1/-1;"><strong>Nguyện vọng / Điểm:</strong> ${ex.wishes}</div>` : ''}
+          ${a.note ? `<div style="grid-column:1/-1;"><strong>Ghi chú phụ huynh:</strong> ${a.note}</div>` : ''}
+        </div>
+        <div><strong>Giấy tờ đính kèm (${(a.attachments || []).length}):</strong></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px;">
+          ${attPreview || '<span style="color:var(--text-muted);">Không có tệp đính kèm.</span>'}
+        </div>
+      `;
+      document.getElementById('admViewActions').innerHTML = `
+        <button type="button" onclick="document.getElementById('admViewModal').style.display='none';returnAdmissionForSupplement('${a.id}')" class="btn" style="background:#d97706;color:#fff;">↩️ Trả hồ sơ (Yêu cầu bổ sung)</button>
+        <button type="button" onclick="document.getElementById('admViewModal').style.display='none';quickReviewAdmission('${a.id}','Đã tiếp nhận / Trúng tuyển')" class="btn btn-primary">✅ Duyệt tiếp nhận hồ sơ</button>
+        <button type="button" onclick="adminPrintAdmission('${a.id}')" class="btn btn-accent">🖨️ In phiếu</button>
+      `;
+      document.getElementById('admViewModal').style.display = 'flex';
+    }
+
+    async function quickReviewAdmission(id, statusVal) {
+      const noteEl = document.getElementById('admNt-' + id);
+      const adminNote = noteEl ? noteEl.value.trim() : '';
+      const res = await fetch('/api/admissions/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: statusVal, adminNote })
+      });
+      if (res.ok) { await loadAdmissions(); alert('Đã duyệt trạng thái: ' + statusVal); }
+      else { const d = await res.json(); alert(d.error || 'Lỗi cập nhật'); }
+    }
+
+    async function returnAdmissionForSupplement(id) {
+      const a = (window._admissionsCache || []).find((x) => x.id === id);
+      const reason = prompt('Nhập nội dung yêu cầu học sinh / phụ huynh bổ sung (vd: Thiếu ảnh Giấy khai sinh, sai Số định danh...):', (a && a.adminNote) || 'Hồ sơ chưa đầy đủ, vui lòng bổ sung thêm giấy tờ hoặc thông tin còn thiếu.');
+      if (reason === null) return;
+      const res = await fetch('/api/admissions/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'Cần bổ sung giấy tờ', adminNote: reason.trim() })
+      });
+      if (res.ok) { await loadAdmissions(); alert('Đã trả hồ sơ về trạng thái Cần bổ sung! Phụ huynh có thể tra cứu và sửa lại ngay.'); }
+      else { const d = await res.json(); alert(d.error || 'Lỗi cập nhật'); }
+    }
+
+    async function saveAdmissionStatus(id) {
+      const status = document.getElementById('admSt-' + id).value;
+      const adminNote = document.getElementById('admNt-' + id).value.trim();
+      const res = await fetch('/api/admissions/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, adminNote })
+      });
+      if (res.ok) { await loadAdmissions(); alert('Đã cập nhật trạng thái hồ sơ!'); }
+      else { const d = await res.json(); alert(d.error || 'Lỗi cập nhật'); }
+    }
+
+    async function deleteAdmissionItem(id, code) {
+      if (!confirm('Bạn chắc chắn muốn xóa hồ sơ ' + code + '?')) return;
+      const res = await fetch('/api/admissions/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (res.ok) loadAdmissions();
+    }
+
+    document.getElementById('admFilterStatus').addEventListener('change', renderAdmissionsList);
+    document.getElementById('admFilterText').addEventListener('input', renderAdmissionsList);
+    document.getElementById('admConfigForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admissions/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: document.getElementById('admCfgEnabled').checked,
+          title: document.getElementById('admCfgTitle').value.trim(),
+          portalUrl: document.getElementById('admCfgPortalUrl').value.trim(),
+          note: document.getElementById('admCfgNote').value.trim()
+        })
+      });
+      const msg = document.getElementById('admCfgMsg');
+      msg.style.color = res.ok ? '#166534' : '#dc2626';
+      msg.textContent = res.ok ? '✅ Đã lưu cấu hình đợt tuyển sinh!' : '⚠️ Không lưu được cấu hình';
+    });
+
+    document.getElementById('exportAdmCsvBtn').addEventListener('click', () => {
+      const rows = [['Ma ho so', 'Loai', 'Cap/Khoi', 'Doi tuong', 'Ho ten HS', 'Ngay sinh', 'Gioi tinh', 'So dinh danh', 'Ma HS', 'Truong cu', 'Dia chi', 'Phu huynh', 'SDT', 'Email', 'Trang thai', 'Phan hoi', 'Ngay nop']];
+      (window._admissionsCache || []).forEach((a) => {
+        rows.push([a.code, a.type, a.level, a.routeType, a.studentName, a.dob, a.gender, a.personalId, a.studentCode, a.prevSchool, a.address, a.parentName, a.phone, a.email, a.status, a.adminNote, a.createdAt]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'danh-sach-tuyen-sinh.csv';
+      a.click();
     });
 
     init();
