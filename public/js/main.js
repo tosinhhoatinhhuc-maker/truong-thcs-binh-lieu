@@ -1436,6 +1436,19 @@ function initVisitorStats() {
         }).join('');
       }
     }
+    const showAdmissions = s.enableAdmissions === true;
+    const navMenuEl = document.querySelector('.nav-menu');
+    if (showAdmissions && navMenuEl && !navMenuEl.querySelector('a[href="tuyen-sinh.html"]')) {
+      const curPg = window.location.pathname.split('/').pop() || 'index.html';
+      const ni = document.createElement('div');
+      ni.className = 'nav-item';
+      ni.innerHTML = `<a href="tuyen-sinh.html" class="nav-link${curPg === 'tuyen-sinh.html' ? ' active' : ''}">Tuyển sinh</a>`;
+      navMenuEl.appendChild(ni);
+    }
+    document.querySelectorAll('a[href="tuyen-sinh.html"]').forEach((a) => {
+      const box = a.closest('.nav-item, .quick-menu-item, li') || a;
+      box.style.display = showAdmissions ? '' : 'none';
+    });
     if (s.customSubTabs || s.subTabOverrides) {
       document.querySelectorAll('.nav-menu .nav-item').forEach((ni) => {
         const mainA = ni.querySelector('a.nav-link');
@@ -1967,7 +1980,7 @@ function initVisitorStats() {
     }
   });
 
-  if (!me || me.role !== 'admin' || page === '' || page === 'index.html' || page === 'admin.html' || page === 'login.html') return;
+  if (!me || me.role !== 'admin' || page === '' || page === 'index.html' || page === 'admin.html' || page === 'login.html' || page === 'tuyen-sinh.html') return;
 
   // Tạo Modal sửa nhanh cho Admin
   const modal = document.createElement('div');
