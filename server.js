@@ -1167,7 +1167,7 @@ const server = http.createServer(async (req, res) => {
   if (ext === '.html') {
     let html = fs.readFileSync(filePath, 'utf8');
     if (rel !== 'admin.html' && rel !== 'login.html') {
-      html = html.replace(/<meta\s+name=["']viewport["']\s+content=["'][^"']*["']\s*\/?>/i, '<meta name="viewport" content="width=1280">');
+      html = html.replace(/<meta\s+name=["']viewport["']\s+content=["'][^"']*["']\s*\/?>/i, '<meta name="viewport" content="width=1340">');
     }
     const st = readDb().settings || {};
     const curName = st.schoolName || '';
