@@ -295,9 +295,9 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 12px 13px;
+  padding: 12px 10px;
   color: #f8fafc;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 600;
   border-right: 1px solid rgba(255, 255, 255, 0.14);
   transition: background-color var(--transition), color var(--transition);
